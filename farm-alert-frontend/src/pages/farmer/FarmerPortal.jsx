@@ -141,6 +141,28 @@ export default function FarmerPortal() {
       ? styles.bioNonCompliant
       : styles.bioPending;
 
+  const hasActiveFarmIncident = Boolean(
+    selectedFarm &&
+    outbreaks.some(
+      (o) =>
+        o.status !== 'Resolved' &&
+        o.lab_result !== 'Negative' &&
+        o.farm_id === selectedFarm.farm_id
+    )
+  );
+  const rawFarmStatus = selectedFarm?.status || 'Active';
+  const holdingStatusLabel = hasActiveFarmIncident || rawFarmStatus === 'Quarantine'
+    ? 'Under Quarantine'
+    : rawFarmStatus === 'Active/Quarantine'
+    ? 'Active'
+    : rawFarmStatus;
+  const holdingStatusColor =
+    holdingStatusLabel === 'Under Quarantine'
+      ? 'var(--color-danger)'
+      : holdingStatusLabel === 'Active'
+      ? 'var(--color-success)'
+      : 'var(--color-text-primary)';
+
   return (
     <div className={`${styles.page} page-enter`}>
       {/* ── Hero Banner & Quick Report Button (Tasks 4.1 & 4.3) ──────────── */}
@@ -282,8 +304,9 @@ export default function FarmerPortal() {
                     : 'Regularly maintain perimeter fencing, footbaths, and visitor logbooks as required by the San Pablo City Veterinary Office.'}
                 </p>
               </div>
-              <div style={{ fontSize: '12px', color: 'var(--color-text-muted)', borderTop: '1px solid var(--color-border)', paddingTop: '0.5rem' }}>
-                Holding Status: <strong style={{ color: 'var(--color-text-primary)' }}>{selectedFarm.status || 'Active'}</strong>
+              <div style={{ fontSize: '12px', color: 'var(--color-text-muted)', borderTop: '1px solid var(--color-border)', paddingTop: '0.5rem', display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
+                <span>Holding Status:</span>
+                <strong style={{ color: holdingStatusColor }}>{holdingStatusLabel}</strong>
               </div>
             </Card.Body>
           </Card>

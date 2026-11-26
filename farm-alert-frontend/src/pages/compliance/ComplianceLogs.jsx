@@ -11,6 +11,8 @@ import {
 } from '@phosphor-icons/react';
 import { getComplianceLogs, deleteComplianceLog } from '../../services/compliance';
 import { getFarms, getBarangays } from '../../services/farms';
+import { writeAuditLog } from '../../services/admin';
+import { useAuth } from '../../context/AuthContext';
 import Button from '../../components/shared/Button';
 import Card from '../../components/shared/Card';
 import LoadingSpinner from '../../components/shared/LoadingSpinner';
@@ -144,6 +146,7 @@ function EmptyState({ hasFilters, onClear }) {
 // ComplianceLogs — main page
 // ---------------------------------------------------------------------------
 export default function ComplianceLogs() {
+  const { profile } = useAuth();
   const [logs, setLogs]           = useState([]);
   const [farms, setFarms]         = useState([]);
   const [barangays, setBarangays] = useState([]);
@@ -223,6 +226,12 @@ export default function ComplianceLogs() {
     const { error } = await deleteComplianceLog(editingLog.log_id);
     setDeleting(false);
     if (!error) {
+      await writeAuditLog({
+        userId:      profile?.user_id,
+        action:      `Deleted biosecurity compliance record for '${editingLog.farms?.farm_name ?? 'Farm'}'`.slice(0, 148),
+        targetTable: 'pest_compliance_logs',
+        targetId:    String(editingLog.log_id),
+      });
       setShowDeleteModal(false);
       setShowModal(false);
       setEditingLog(null);

@@ -143,7 +143,11 @@ function NotificationsPanel({ onClose, role }) {
           <div className={styles.notifEmpty}>
             <Bell size={28} weight="duotone" />
             <p>No active alerts</p>
-            <span>Notifications will appear here when outbreaks or critical reports are detected.</span>
+            <span>
+              {role === 'farmer'
+                ? 'Disease advisories and updates for your farm and barangay will appear here.'
+                : 'Notifications will appear here when outbreaks or critical reports are detected.'}
+            </span>
           </div>
         ) : (
           notifications.map(notif => (
@@ -251,15 +255,17 @@ export default function Navbar({ title = 'Dashboard', onMenuToggle }) {
         )}
         <h1 className={styles.title}>{title}</h1>
 
-        {/* Global System Status Indicator */}
-        <div
-          className={`${styles.threatBadge} ${threat.cls}`}
-          title={`System Status: ${threat.label}`}
-          aria-label={`System threat level: ${threat.label}`}
-        >
-          <Shield size={12} weight="duotone" aria-hidden="true" />
-          <span>{threat.label}</span>
-        </div>
+        {/* Global System Status Indicator — CVO command metric (hidden for farmers) */}
+        {role !== 'farmer' && (
+          <div
+            className={`${styles.threatBadge} ${threat.cls}`}
+            title={`System Status: ${threat.label}`}
+            aria-label={`System threat level: ${threat.label}`}
+          >
+            <Shield size={12} weight="duotone" aria-hidden="true" />
+            <span>{threat.label}</span>
+          </div>
+        )}
       </div>
 
       <div className={styles.actions}>

@@ -5,6 +5,7 @@ import Button from '../shared/Button';
 import { getFarms } from '../../services/farms';
 import { getDiseases } from '../../services/diseases';
 import { createReport } from '../../services/reports';
+import { writeAuditLog } from '../../services/admin';
 import { useAuth } from '../../context/AuthContext';
 import styles from './ReportForm.module.css';
 
@@ -38,7 +39,7 @@ const INITIAL_ERRORS = {
 // @param {string}   [prefilledFarmId] - optional farm_id to preselect & lock (for Farmer Portal)
 // ---------------------------------------------------------------------------
 export default function ReportForm({ onSuccess, onCancel, prefilledFarmId = '' }) {
-  const { userRole, userFarmId } = useAuth();
+  const { userRole, userFarmId, profile } = useAuth();
   const lockedFarmId = prefilledFarmId || (userRole === 'farmer' ? userFarmId : '') || '';
   const isFarmLocked = Boolean(lockedFarmId) || userRole === 'farmer';
 
@@ -204,6 +205,16 @@ export default function ReportForm({ onSuccess, onCancel, prefilledFarmId = '' }
       setSubmit(false);
       return;
     }
+
+    const diseaseObj = diseases.find(d => d.disease_id === form.disease_id);
+    const farmLabel = selectedFarm?.farm_name || 'Farm';
+    const diseaseLabel = diseaseObj?.disease_name || 'Suspected Disease';
+    await writeAuditLog({
+      userId:      profile?.user_id,
+      action:      `Submitted disease report: ${diseaseLabel} at '${farmLabel}' (${payload.animals_affected} sick, ${payload.mortalities} dead)`.slice(0, 148),
+      targetTable: 'disease_reports',
+      targetId:    String(data?.report_id ?? form.farm_id),
+    });
 
     onSuccess?.(data);
   }

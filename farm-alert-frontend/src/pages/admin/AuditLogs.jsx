@@ -4,6 +4,7 @@ import {
   CaretLeft as ChevronLeft, CaretRight as ChevronRight, Heartbeat as Activity,
 } from '@phosphor-icons/react';
 import { getAuditLogs } from '../../services/admin';
+import { useRealtime } from '../../hooks/useRealtime';
 import Card from '../../components/shared/Card';
 import Button from '../../components/shared/Button';
 import SkeletonLoader from '../../components/shared/SkeletonLoader';
@@ -13,11 +14,16 @@ const PAGE_SIZE = 30;
 
 // ── Target table badge ────────────────────────────────────────────────────────
 const TABLE_COLORS = {
-  users:           { bg: 'hsla(217,91%,60%,0.1)',  color: 'hsl(217,65%,48%)' },
-  farms:           { bg: 'hsla(145,58%,28%,0.1)',  color: 'hsl(145,58%,28%)' },
-  disease_reports: { bg: 'hsla(4,74%,49%,0.1)',   color: 'hsl(4,74%,45%)'  },
-  system_settings: { bg: 'hsla(45,90%,50%,0.1)',  color: 'hsl(38,80%,35%)' },
-  pest_control_logs: { bg: 'hsla(280,60%,55%,0.1)', color: 'hsl(280,50%,45%)' },
+  users:                { bg: 'hsla(217,91%,60%,0.1)',  color: 'hsl(217,65%,48%)' },
+  farms:                { bg: 'hsla(145,58%,28%,0.1)',  color: 'hsl(145,58%,28%)' },
+  disease_reports:      { bg: 'hsla(4,74%,49%,0.1)',    color: 'hsl(4,74%,45%)'   },
+  outbreak_alerts:      { bg: 'hsla(18,88%,52%,0.12)',  color: 'hsl(16,82%,42%)'  },
+  pest_compliance_logs: { bg: 'hsla(280,60%,55%,0.1)',  color: 'hsl(280,50%,45%)' },
+  pest_control_logs:    { bg: 'hsla(280,60%,55%,0.1)',  color: 'hsl(280,50%,45%)' },
+  barangays:            { bg: 'hsla(185,65%,42%,0.12)', color: 'hsl(185,70%,32%)' },
+  diseases:             { bg: 'hsla(330,70%,50%,0.1)',  color: 'hsl(330,65%,42%)' },
+  system_settings:      { bg: 'hsla(45,90%,50%,0.1)',   color: 'hsl(38,80%,35%)'  },
+  system:               { bg: 'hsla(210,20%,50%,0.12)', color: 'hsl(210,18%,42%)' },
 };
 
 function TableBadge({ table }) {
@@ -66,17 +72,42 @@ export default function AuditLogs() {
 
   const totalPages = Math.max(1, Math.ceil(count / PAGE_SIZE));
 
-  const load = useCallback(async () => {
-    setLoading(true);
+  const load = useCallback(async (silent = false) => {
+    if (!silent) setLoading(true);
     setError(null);
     const { data, count: total, error: e } = await getAuditLogs({ page, pageSize: PAGE_SIZE });
-    if (e) { setError(e.message); setLoading(false); return; }
+    if (e) {
+      if (!silent) setError(e.message);
+      setLoading(false);
+      return;
+    }
     setLogs(data ?? []);
     setCount(total ?? 0);
     setLoading(false);
   }, [page]);
 
-  useEffect(() => { load(); }, [load]);
+  useEffect(() => { load(false); }, [load]);
+
+  // Live Realtime WebSocket subscription
+  useRealtime('audit_logs', () => load(true));
+
+  // Window focus, tab visibility, and 10s background poll fallback
+  useEffect(() => {
+    const handleFocus = () => load(true);
+    const handleVisibility = () => {
+      if (document.visibilityState === 'visible') load(true);
+    };
+
+    window.addEventListener('focus', handleFocus);
+    document.addEventListener('visibilitychange', handleVisibility);
+    const interval = setInterval(() => load(true), 10000);
+
+    return () => {
+      window.removeEventListener('focus', handleFocus);
+      document.removeEventListener('visibilitychange', handleVisibility);
+      clearInterval(interval);
+    };
+  }, [load]);
 
   return (
     <div className={`${styles.page} page-enter`}>
@@ -99,7 +130,7 @@ export default function AuditLogs() {
         <p className={styles.hint}>
           Immutable activity log of all significant system actions. Read-only.
         </p>
-        <Button id="refresh-logs-btn" variant="ghost" size="sm" onClick={load}>
+        <Button id="refresh-logs-btn" variant="ghost" size="sm" onClick={() => load(false)}>
           <RefreshCw size={14} /> Refresh
         </Button>
       </div>
@@ -109,7 +140,7 @@ export default function AuditLogs() {
           <Card.Body className={styles.errorBody}>
             <AlertCircle size={20} />
             <p>{error}</p>
-            <Button id="retry-logs-btn" variant="ghost" size="sm" onClick={load}>
+            <Button id="retry-logs-btn" variant="ghost" size="sm" onClick={() => load(false)}>
               <RefreshCw size={14} /> Retry
             </Button>
           </Card.Body>

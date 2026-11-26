@@ -18,6 +18,7 @@ import {
 } from '@phosphor-icons/react';
 import { getDiseases, getDiseaseById, createDisease, updateDisease, deleteDisease } from '../../services/diseases';
 import { getLivestockTypes } from '../../services/farms';
+import { writeAuditLog } from '../../services/admin';
 import { useAuth } from '../../context/AuthContext';
 import Button from '../../components/shared/Button';
 import Card from '../../components/shared/Card';
@@ -212,7 +213,7 @@ function DiseaseDetailModal({ diseaseId, onClose }) {
 // ---------------------------------------------------------------------------
 // Add / Edit Disease Modal (Admin only)
 // ---------------------------------------------------------------------------
-function DiseaseFormModal({ disease, livestockTypes, onSave, onClose }) {
+function DiseaseFormModal({ disease, livestockTypes, userId, onSave, onClose }) {
   const isEdit = !!disease;
   const [name,        setName]        = useState(disease?.disease_name       ?? '');
   const [typeId,      setTypeId]      = useState(String(disease?.livestock_type_id ?? ''));
@@ -243,6 +244,12 @@ function DiseaseFormModal({ disease, livestockTypes, onSave, onClose }) {
       : await createDisease(fields);
     setSaving(false);
     if (saveErr) { setError(saveErr.message); return; }
+    await writeAuditLog({
+      userId,
+      action:      `${isEdit ? 'Updated' : 'Added'} disease in reference library: '${fields.disease_name}'`.slice(0, 148),
+      targetTable: 'diseases',
+      targetId:    String(disease?.disease_id ?? fields.disease_name),
+    });
     onSave();
   }
 
@@ -395,7 +402,7 @@ function EmptyState({ hasFilters, onClear, isAdmin, onAdd }) {
 // DiseaseLibrary — main page
 // ---------------------------------------------------------------------------
 export default function DiseaseLibrary() {
-  const { role } = useAuth();
+  const { role, profile } = useAuth();
   const isAdmin  = role === 'admin';
 
   const [diseases,      setDiseases]      = useState([]);
@@ -451,6 +458,12 @@ export default function DiseaseLibrary() {
     const { error: delErr } = await deleteDisease(deleteTarget.disease_id);
     setDeleteLoading(false);
     if (delErr) { showToast(`Error: ${delErr.message}`); return; }
+    await writeAuditLog({
+      userId:      profile?.user_id,
+      action:      `Deleted disease from reference library: '${deleteTarget.disease_name}'`.slice(0, 148),
+      targetTable: 'diseases',
+      targetId:    String(deleteTarget.disease_id),
+    });
     setDeleteTarget(null);
     showToast(`"${deleteTarget.disease_name}" deleted.`);
     load();
@@ -593,6 +606,7 @@ export default function DiseaseLibrary() {
         <DiseaseFormModal
           disease={editTarget}
           livestockTypes={livestockTypes}
+          userId={profile?.user_id}
           onClose={() => setShowForm(false)}
           onSave={() => {
             setShowForm(false);

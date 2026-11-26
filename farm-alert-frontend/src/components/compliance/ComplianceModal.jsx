@@ -7,6 +7,8 @@ import {
   createComplianceLog,
   updateComplianceLog,
 } from '../../services/compliance';
+import { writeAuditLog } from '../../services/admin';
+import { useAuth } from '../../context/AuthContext';
 import styles from './ComplianceModal.module.css';
 
 // ---------------------------------------------------------------------------
@@ -41,6 +43,7 @@ const INITIAL_ERRORS = {
 // @param {Array}    [existingLogs] - list of existing compliance logs for auto-detecting updates
 // ---------------------------------------------------------------------------
 export default function ComplianceModal({ onSuccess, onCancel, existing = null, farmId = null, existingLogs = [] }) {
+  const { profile } = useAuth();
   const isEdit = !!existing;
 
   const [form, setForm]       = useState(INITIAL_FORM);
@@ -168,6 +171,15 @@ export default function ComplianceModal({ onSuccess, onCancel, existing = null, 
       setSubmit(false);
       return;
     }
+
+    const farmObj = farms.find(f => f.farm_id === form.farm_id);
+    const farmLabel = farmObj?.farm_name || existing?.farms?.farm_name || 'Farm';
+    await writeAuditLog({
+      userId:      profile?.user_id,
+      action:      `${activeLogId ? 'Updated' : 'Recorded'} biosecurity inspection for '${farmLabel}': ${form.compliance_status}`.slice(0, 148),
+      targetTable: 'pest_compliance_logs',
+      targetId:    String(data?.log_id ?? activeLogId ?? form.farm_id),
+    });
 
     onSuccess?.(data);
   }

@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import {
   ArrowLeft,
+  CaretRight,
   Bug,
   MapPin,
   User,
@@ -15,11 +16,10 @@ import {
   Heartbeat as Activity,
   Clock,
   Flask,
+  ShieldCheck,
 } from '@phosphor-icons/react';
-import { getReportById, updateReport } from '../../services/reports';
+import { getReportById } from '../../services/reports';
 import { parseDiffDiagFromNotes } from '../../services/outbreaks';
-import { writeAuditLog } from '../../services/admin';
-import { useAuth } from '../../context/AuthContext';
 import Button from '../../components/shared/Button';
 import Card from '../../components/shared/Card';
 import LoadingSpinner from '../../components/shared/LoadingSpinner';
@@ -93,9 +93,6 @@ export default function ReportDetail() {
   const [report,      setReport]      = useState(null);
   const [loading,     setLoading]     = useState(true);
   const [error,       setError]       = useState(null);
-  const [updating,    setUpdating]    = useState(false);
-  const [updateError, setUpdateError] = useState('');
-  const { profile } = useAuth();
 
   // ── Load report ───────────────────────────────────────────────────────────
   async function loadReport() {
@@ -108,30 +105,6 @@ export default function ReportDetail() {
   }
 
   useEffect(() => { loadReport(); }, [id]); // eslint-disable-line
-
-  // ── Status update ─────────────────────────────────────────────────────────
-  async function handleStatusChange(newStatus) {
-    if (updating || report?.status === newStatus) return;
-    setUpdating(true);
-    setUpdateError('');
-
-    const { data, error: updateErr } = await updateReport(id, { status: newStatus });
-
-    if (updateErr) {
-      setUpdateError(updateErr.message ?? 'Failed to update status.');
-    } else {
-      // Merge updated fields so we don't need a full re-fetch
-      setReport(prev => ({ ...prev, ...data, status: newStatus }));
-      // Audit log — human-readable description
-      await writeAuditLog({
-        userId:      profile?.user_id,
-        action:      `Changed report #${id.slice(0, 8)} status to '${newStatus}' (${report?.disease_name ?? 'Disease'} — ${report?.farm_name ?? 'Farm'})`,
-        targetTable: 'disease_reports',
-        targetId:    id,
-      });
-    }
-    setUpdating(false);
-  }
 
   // ── Format date ───────────────────────────────────────────────────────────
   function fmtDate(iso) {
@@ -286,65 +259,57 @@ export default function ReportDetail() {
           )}
         </div>
 
-        {/* ── Right — status management ───────────────────────────────────── */}
+        {/* ── Right — Field Response Protocol (DA-BAI SOP) ────────────────── */}
         <div className={styles.rightColumn}>
           <Card className={styles.statusCard}>
-            <Card.Header title="Status Management" className={styles.cardHeader} />
+            <Card.Header title="Field Response Protocol (DA-BAI SOP)" className={styles.cardHeader} />
             <Card.Body className={styles.statusBody}>
-
-              <p className={styles.statusHelp}>
-                Update the status of this disease report. Resolving a report indicates
-                the case has been addressed.
-              </p>
-
-              {/* Status action buttons */}
-              <div className={styles.statusActions}>
-                <button
-                  id="set-status-active"
-                  className={`${styles.statusBtn} ${report.status === 'Active' ? styles.statusBtnActive : ''}`}
-                  onClick={() => handleStatusChange('Active')}
-                  disabled={updating || report.status === 'Active'}
-                  aria-pressed={report.status === 'Active'}
-                >
-                  <Activity size={14} aria-hidden="true" />
-                  Active
-                </button>
-
-                <button
-                  id="set-status-monitoring"
-                  className={`${styles.statusBtn} ${report.status === 'Under Monitoring' ? styles.statusBtnMonitor : ''}`}
-                  onClick={() => handleStatusChange('Under Monitoring')}
-                  disabled={updating || report.status === 'Under Monitoring'}
-                  aria-pressed={report.status === 'Under Monitoring'}
-                >
-                  <Clock size={14} aria-hidden="true" />
-                  Under Monitoring
-                </button>
-
-                <button
-                  id="set-status-resolved"
-                  className={`${styles.statusBtn} ${isResolved ? styles.statusBtnResolved : ''}`}
-                  onClick={() => handleStatusChange('Resolved')}
-                  disabled={updating || isResolved}
-                  aria-pressed={isResolved}
-                >
-                  <CheckCircle2 size={14} aria-hidden="true" />
-                  Mark as Resolved
-                </button>
-              </div>
-
-              {updateError && (
-                <div className={styles.updateError} role="alert">
-                  <AlertCircle size={14} aria-hidden="true" />
-                  <span>{updateError}</span>
-                </div>
-              )}
-
-              {updating && (
-                <div className={styles.updatingMsg} aria-live="polite">
-                  <LoadingSpinner size={14} />
-                  <span>Updating…</span>
-                </div>
+              {isResolved ? (
+                <>
+                  <div
+                    className={styles.statusBtnResolved}
+                    style={{
+                      display: 'flex',
+                      alignItems: 'flex-start',
+                      gap: '0.6rem',
+                      padding: '0.75rem 0.875rem',
+                      borderRadius: 'var(--radius-sm)',
+                      border: '1px solid hsl(145, 55%, 50%)',
+                      fontSize: 'var(--text-sm)',
+                      lineHeight: 1.5,
+                    }}
+                  >
+                    <CheckCircle2 size={18} aria-hidden="true" style={{ flexShrink: 0, marginTop: 2 }} />
+                    <span>
+                      This disease report has been officially cleared and resolved through the City Veterinary Office Field Response Protocol.
+                    </span>
+                  </div>
+                  <Button
+                    id="view-case-archive-btn"
+                    variant="secondary"
+                    onClick={() => navigate('/outbreaks')}
+                    style={{ width: '100%', justifyContent: 'center' }}
+                  >
+                    <span>View Case Archive in Incident Response</span>
+                    <CaretRight size={14} aria-hidden="true" />
+                  </Button>
+                </>
+              ) : (
+                <>
+                  <p className={styles.statusHelp}>
+                    In accordance with DA-BAI surveillance standards, disease case resolution requires field inspector dispatch, RADDL laboratory verification, and executive quarantine clearance.
+                  </p>
+                  <Button
+                    id="manage-in-incident-response-btn"
+                    variant="primary"
+                    onClick={() => navigate('/outbreaks')}
+                    style={{ width: '100%', justifyContent: 'center' }}
+                  >
+                    <ShieldCheck size={15} aria-hidden="true" />
+                    <span>Manage in Incident Response</span>
+                    <CaretRight size={14} aria-hidden="true" />
+                  </Button>
+                </>
               )}
             </Card.Body>
           </Card>

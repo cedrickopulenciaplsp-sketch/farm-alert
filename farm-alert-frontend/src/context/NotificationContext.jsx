@@ -58,11 +58,35 @@ function buildReportNotification(report) {
 // Provider
 // ---------------------------------------------------------------------------
 export function NotificationProvider({ children }) {
-  const { session, loading: authLoading } = useAuth();
+  const { session, role, userFarmId, loading: authLoading } = useAuth();
   const [notifications, setNotifications] = useState([]);
+  const [farmerBarangay, setFarmerBarangay] = useState(null);
   const [readIds, setReadIds] = useState(() => getReadIds());
   const notifRef = useRef(notifications);
   notifRef.current = notifications;
+
+  // Scope notifications for farmer role to their own farm / barangay
+  useEffect(() => {
+    let active = true;
+    if (!session || role !== 'farmer' || !userFarmId) {
+      return () => { active = false; };
+    }
+    supabase
+      .from('v_farms_enriched')
+      .select('farm_id, barangay_id, barangay_name')
+      .eq('farm_id', userFarmId)
+      .single()
+      .then(({ data }) => {
+        if (active && data) {
+          setFarmerBarangay({
+            farm_id:       data.farm_id,
+            barangay_id:   data.barangay_id,
+            barangay_name: data.barangay_name,
+          });
+        }
+      });
+    return () => { active = false; };
+  }, [session, role, userFarmId]);
 
   // ── Initial fetch — only run once auth session is ready ──────────────────
   const loadInitial = useCallback(async () => {
@@ -84,7 +108,7 @@ export function NotificationProvider({ children }) {
         // Recent Severe/Critical reports — use enriched view (has disease_name, barangay_name)
         supabase
           .from('v_reports_enriched')
-          .select('report_id, disease_name, severity, date_reported, created_at, barangay_name')
+          .select('report_id, farm_id, disease_name, severity, date_reported, created_at, barangay_name')
           .in('severity', ['Severe', 'Critical'])
           .gte('created_at', windowStart)
           .order('created_at', { ascending: false })
@@ -168,7 +192,7 @@ export function NotificationProvider({ children }) {
           // Fetch enriched record from v_reports_enriched (has disease_name, barangay_name)
           const { data } = await supabase
             .from('v_reports_enriched')
-            .select('report_id, disease_name, severity, date_reported, created_at, barangay_name')
+            .select('report_id, farm_id, disease_name, severity, date_reported, created_at, barangay_name')
             .eq('report_id', payload.new.report_id)
             .single();
 
@@ -213,7 +237,25 @@ export function NotificationProvider({ children }) {
   }, []);
 
   // ── Derived values ────────────────────────────────────────────────────────
-  const enriched = notifications.map(n => ({ ...n, read: readIds.includes(n.id) }));
+  const activeFarmerBrgy =
+    role === 'farmer' && farmerBarangay?.farm_id === userFarmId
+      ? farmerBarangay
+      : null;
+
+  const scopedNotifications = role === 'farmer'
+    ? notifications.filter((n) => {
+        if (!userFarmId && !activeFarmerBrgy) return false;
+        const matchesFarm = Boolean(n.raw?.farm_id && userFarmId && n.raw.farm_id === userFarmId);
+        const matchesBrgy = Boolean(
+          activeFarmerBrgy &&
+          ((n.raw?.barangay_id && n.raw.barangay_id === activeFarmerBrgy.barangay_id) ||
+            (n.raw?.barangay_name && n.raw.barangay_name === activeFarmerBrgy.barangay_name))
+        );
+        return matchesFarm || matchesBrgy;
+      })
+    : notifications;
+
+  const enriched = scopedNotifications.map(n => ({ ...n, read: readIds.includes(n.id) }));
   const unreadCount = enriched.filter(n => !n.read).length;
 
   const value = {
