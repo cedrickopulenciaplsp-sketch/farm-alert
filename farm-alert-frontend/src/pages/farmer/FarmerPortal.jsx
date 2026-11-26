@@ -69,6 +69,28 @@ export default function FarmerPortal() {
   useRealtime('farms',           () => loadPortalData());
   useRealtime('pest_compliance_logs', () => loadPortalData());
 
+  // Auto-refresh when farmer switches back to the tab/window, plus periodic poll safety net
+  useEffect(() => {
+    const handleFocus = () => loadPortalData();
+    const handleVisibility = () => {
+      if (document.visibilityState === 'visible') loadPortalData();
+    };
+
+    window.addEventListener('focus', handleFocus);
+    document.addEventListener('visibilitychange', handleVisibility);
+
+    // 10s poll safety net to guarantee fresh state
+    const interval = setInterval(() => {
+      loadPortalData();
+    }, 10000);
+
+    return () => {
+      window.removeEventListener('focus', handleFocus);
+      document.removeEventListener('visibilitychange', handleVisibility);
+      clearInterval(interval);
+    };
+  }, [loadPortalData]);
+
   const selectedFarm = useMemo(
     () => farms.find((f) => f.farm_id === selectedFarmId) ?? farms[0] ?? null,
     [farms, selectedFarmId]
