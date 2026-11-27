@@ -90,11 +90,12 @@ export default function UserManagement() {
 
   // KPI counters
   const stats = useMemo(() => {
-    const total   = accounts.length;
-    const admins  = accounts.filter((a) => a.role === 'admin').length;
-    const staff   = accounts.filter((a) => a.role === 'cvo_staff').length;
-    const farmers = accounts.filter((a) => a.role === 'farmer').length;
-    return { total, admins, staff, farmers };
+    const total        = accounts.length;
+    const admins       = accounts.filter((a) => a.role === 'admin').length;
+    const activeAdmins = accounts.filter((a) => a.role === 'admin' && a.is_active).length;
+    const staff        = accounts.filter((a) => a.role === 'cvo_staff').length;
+    const farmers      = accounts.filter((a) => a.role === 'farmer').length;
+    return { total, admins, activeAdmins, staff, farmers };
   }, [accounts]);
 
   function handleOpenCreate() {
@@ -335,6 +336,7 @@ export default function UserManagement() {
               <tbody>
                 {filteredAccounts.map((acc) => {
                   const isSelf = normalizeEmail(acc.email) === currentUserEmail;
+                  const isLastActiveAdmin = acc.role === 'admin' && acc.is_active && stats.activeAdmins <= 1;
                   return (
                     <tr key={acc.account_id} className={styles.row}>
                       <td className={styles.cell}>
@@ -392,13 +394,21 @@ export default function UserManagement() {
                             <Edit2 size={13} aria-hidden="true" />
                             Edit
                           </Button>
-                          {!isSelf && acc.role !== 'admin' && (
+                          {!isSelf && (
                             <>
                               <Button
                                 id={`toggle-account-${acc.account_id}`}
                                 variant="ghost"
                                 size="sm"
                                 loading={togglingId === acc.account_id}
+                                disabled={isLastActiveAdmin}
+                                title={
+                                  isLastActiveAdmin
+                                    ? 'Cannot suspend the only active City Veterinarian (Admin)'
+                                    : acc.is_active
+                                    ? 'Suspend account access'
+                                    : 'Reactivate account access'
+                                }
                                 onClick={() => handleToggleStatus(acc)}
                               >
                                 {acc.is_active ? (
@@ -418,6 +428,12 @@ export default function UserManagement() {
                                 variant="ghost"
                                 size="sm"
                                 loading={deletingId === acc.account_id}
+                                disabled={isLastActiveAdmin}
+                                title={
+                                  isLastActiveAdmin
+                                    ? 'Cannot remove the only active City Veterinarian (Admin)'
+                                    : 'Remove account'
+                                }
                                 onClick={() => handleRemoveAccount(acc)}
                                 style={{ color: 'var(--color-danger)' }}
                               >

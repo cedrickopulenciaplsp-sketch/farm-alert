@@ -30,6 +30,12 @@ export default function AccountModal({
 }) {
   const isEdit = Boolean(initialData?.account_id);
   const isSelf = isEdit && normalizeEmail(initialData.email) === normalizeEmail(currentUserEmail);
+  const activeAdminCount = existingAccounts.filter((a) => a.role === 'admin' && a.is_active !== false).length;
+  const isLastActiveAdmin =
+    isEdit &&
+    initialData?.role === 'admin' &&
+    initialData?.is_active !== false &&
+    activeAdminCount <= 1;
 
   const [form, setForm]             = useState(BLANK);
   const [errors, setErrors]         = useState({});
@@ -164,20 +170,26 @@ export default function AccountModal({
           required
           value={form.role}
           onChange={handleChange}
-          disabled={submitting || isSelf || initialData?.role === 'admin'}
+          disabled={submitting || isSelf || isLastActiveAdmin}
         >
-          {initialData?.role === 'admin' && (
-            <option value="admin">{ROLE_LABELS.admin}</option>
-          )}
+          <option value="admin">{ROLE_LABELS.admin}</option>
           <option value="cvo_staff">{ROLE_LABELS.cvo_staff}</option>
           <option value="farmer">{ROLE_LABELS.farmer}</option>
         </Select>
 
-        {initialData?.role === 'admin' && (
+        {isSelf ? (
           <p style={{ fontSize: 'var(--text-xs)', color: 'var(--color-text-muted)', margin: '-0.5rem 0 0' }}>
-            The City Veterinarian is the sole Administrator of the system.
+            You cannot change your own role while signed in.
           </p>
-        )}
+        ) : isLastActiveAdmin ? (
+          <p style={{ fontSize: 'var(--text-xs)', color: 'var(--color-text-muted)', margin: '-0.5rem 0 0' }}>
+            At least one active City Veterinarian (Admin) is required. Authorize a co-administrator first before changing this role.
+          </p>
+        ) : form.role === 'admin' ? (
+          <p style={{ fontSize: 'var(--text-xs)', color: 'var(--color-text-muted)', margin: '-0.5rem 0 0' }}>
+            Co-Administrators (e.g., Assistant City Veterinarian or OIC) have full administrative and emergency account recovery privileges.
+          </p>
+        ) : null}
 
         {form.role === 'farmer' && (
           <Select
