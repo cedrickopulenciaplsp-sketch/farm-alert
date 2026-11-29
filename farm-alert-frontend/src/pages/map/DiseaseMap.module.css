@@ -348,6 +348,16 @@
   color: hsl(32, 85%, 30%);
 }
 
+.smsActionBox {
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--color-border);
+}
+
+.smsBroadcastBtn {
+  width: 100%;
+  justify-content: center;
+}
+
 @media (max-width: 960px) {
   .mapLayout {
     flex-direction: column;

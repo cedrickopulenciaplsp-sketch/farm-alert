@@ -1,0 +1,346 @@
+.container {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.gatewayBanner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.75rem 0.9rem;
+  background: var(--color-overlay);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+}
+
+.gatewayLeft {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+}
+
+.gatewayIcon {
+  color: var(--color-brand);
+  flex-shrink: 0;
+}
+
+.gatewayTitle {
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--color-text-primary);
+  margin: 0;
+}
+
+.gatewaySub {
+  font-size: var(--text-xs);
+  color: var(--color-text-muted);
+  margin: 2px 0 0;
+}
+
+.pendingPill {
+  padding: 0.2rem 0.6rem;
+  border-radius: var(--radius-full);
+  background: hsl(38, 92%, 92%);
+  color: hsl(32, 85%, 30%);
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.summaryBox {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.65rem;
+  padding: 0.75rem 0.9rem;
+  border-radius: var(--radius-md);
+  font-size: var(--text-xs);
+  line-height: 1.45;
+}
+
+.summaryBox strong {
+  display: block;
+  font-size: var(--text-sm);
+  margin-bottom: 2px;
+}
+
+.summaryBox p {
+  margin: 0;
+}
+
+.summaryNote {
+  margin-top: 4px !important;
+  opacity: 0.9;
+}
+
+.summarySuccess {
+  background: hsl(145, 55%, 94%);
+  border: 1px solid hsl(145, 50%, 82%);
+  color: hsl(145, 58%, 24%);
+}
+
+.summaryWarn {
+  background: hsl(38, 92%, 94%);
+  border: 1px solid hsl(38, 82%, 80%);
+  color: hsl(32, 85%, 28%);
+}
+
+.summaryError {
+  background: hsl(4, 74%, 95%);
+  border: 1px solid hsl(4, 74%, 85%);
+  color: hsl(4, 74%, 38%);
+}
+
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.sectionHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.sectionTitle {
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--color-text-primary);
+}
+
+.modeTabs {
+  display: inline-flex;
+  background: var(--color-overlay);
+  padding: 2px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--color-border);
+}
+
+.modeTab {
+  border: none;
+  background: transparent;
+  padding: 0.3rem 0.65rem;
+  font-size: var(--text-xs);
+  font-weight: 500;
+  color: var(--color-text-muted);
+  border-radius: calc(var(--radius-sm) - 2px);
+  cursor: pointer;
+  transition: all var(--transition-fast);
+}
+
+.modeTabActive {
+  background: var(--color-surface);
+  color: var(--color-text-primary);
+  font-weight: 600;
+  box-shadow: var(--shadow-sm);
+}
+
+.previewBox {
+  padding: 0.75rem;
+  background: var(--color-surface);
+  border: 1px dashed var(--color-border-strong);
+  border-radius: var(--radius-sm);
+}
+
+.previewLabel {
+  font-size: 11px;
+  color: var(--color-text-muted);
+  margin: 0 0 4px;
+}
+
+.previewText {
+  font-family: monospace;
+  font-size: var(--text-xs);
+  color: var(--color-text-primary);
+  margin: 0;
+  line-height: 1.5;
+  word-break: break-word;
+}
+
+.textarea {
+  width: 100%;
+  padding: 0.6rem 0.75rem;
+  font-family: inherit;
+  font-size: var(--text-sm);
+  color: var(--color-text-primary);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  resize: vertical;
+  outline: none;
+}
+
+.textarea:focus {
+  border-color: var(--color-brand);
+}
+
+.metricsBar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 11px;
+  color: var(--color-text-muted);
+}
+
+.multiPartWarn {
+  color: hsl(32, 85%, 36%);
+  font-weight: 600;
+}
+
+.emptyBox {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 1rem;
+  background: var(--color-overlay);
+  border-radius: var(--radius-sm);
+  color: var(--color-text-muted);
+  font-size: var(--text-xs);
+}
+
+.recipientList {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  max-height: 210px;
+  overflow-y: auto;
+  padding-right: 2px;
+}
+
+.recipientRow {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  padding: 0.55rem 0.7rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+  cursor: pointer;
+}
+
+.recipientMain {
+  flex: 1;
+  min-width: 0;
+}
+
+.recipientTop {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.farmName {
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--color-text-primary);
+}
+
+.zoneTag {
+  padding: 0.1rem 0.45rem;
+  border-radius: var(--radius-full);
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.zoneQuarantine {
+  background: hsl(4, 74%, 94%);
+  color: hsl(4, 74%, 38%);
+}
+
+.zoneSurveillance {
+  background: hsl(38, 92%, 93%);
+  color: hsl(32, 85%, 30%);
+}
+
+.recipientMeta {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: var(--text-xs);
+  color: var(--color-text-muted);
+  margin-top: 2px;
+}
+
+.statusBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0.2rem 0.55rem;
+  border-radius: var(--radius-sm);
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.statusSending {
+  background: var(--color-overlay);
+  color: var(--color-text-secondary);
+}
+
+.statusSent {
+  background: hsl(145, 55%, 92%);
+  color: hsl(145, 58%, 26%);
+}
+
+.statusSimulated {
+  background: hsl(38, 92%, 92%);
+  color: hsl(32, 85%, 30%);
+}
+
+.statusFailed {
+  background: hsl(4, 74%, 94%);
+  color: hsl(4, 74%, 40%);
+}
+
+.unreachableBox {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  padding: 0.6rem 0.75rem;
+  background: hsl(38, 92%, 95%);
+  border: 1px solid hsl(38, 82%, 82%);
+  border-radius: var(--radius-sm);
+  color: hsl(32, 85%, 28%);
+  font-size: 11px;
+  line-height: 1.4;
+}
+
+.footerBar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  width: 100%;
+  flex-wrap: wrap;
+}
+
+.creditEstimate {
+  display: flex;
+  align-items: baseline;
+  gap: 0.35rem;
+  font-size: var(--text-xs);
+  color: var(--color-text-secondary);
+}
+
+.costSub {
+  color: var(--color-text-muted);
+}
+
+.footerActions {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.spin {
+  animation: spinAnim 0.7s linear infinite;
+}
+
+@keyframes spinAnim {
+  to { transform: rotate(360deg); }
+}

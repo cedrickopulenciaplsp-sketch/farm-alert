@@ -9,7 +9,7 @@ import { supabase } from '../lib/supabase';
  * and barangay fallback coordinates (Task 5.4).
  */
 export async function getMapFarms() {
-  const [mapRes, alertsRes, linksRes, brgyRes] = await Promise.all([
+  const [mapRes, alertsRes, linksRes, brgyRes, farmContactsRes] = await Promise.all([
     supabase.from('v_map_farms').select('*'),
     supabase
       .from('outbreak_alerts')
@@ -17,6 +17,7 @@ export async function getMapFarms() {
       .neq('status', 'Resolved'),
     supabase.from('outbreak_farm_links').select('outbreak_id, farm_id'),
     supabase.from('barangays').select('barangay_name, latitude, longitude'),
+    supabase.from('farms').select('farm_id, contact_number'),
   ]);
 
   if (mapRes.error) return { data: null, error: mapRes.error };
@@ -26,6 +27,9 @@ export async function getMapFarms() {
   const brgyCoords = Object.fromEntries(
     (brgyRes.data ?? []).map((b) => [b.barangay_name, { lat: b.latitude, lng: b.longitude }])
   );
+  const contactByFarmId = Object.fromEntries(
+    (farmContactsRes.data ?? []).map((f) => [f.farm_id, f.contact_number ?? null])
+  );
 
   const enriched = (mapRes.data ?? []).map((farm) => {
     // Check direct farm_id or linked via outbreak_farm_links
@@ -34,6 +38,7 @@ export async function getMapFarms() {
     const fallback  = brgyCoords[farm.barangay_name];
     return {
       ...farm,
+      contact_number:    contactByFarmId[farm.farm_id] ?? null,
       latitude:          farm.latitude  ?? fallback?.lat ?? null,
       longitude:         farm.longitude ?? fallback?.lng ?? null,
       lab_result:        farmAlert?.lab_result ?? null,

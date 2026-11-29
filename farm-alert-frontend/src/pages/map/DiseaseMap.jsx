@@ -7,10 +7,13 @@ import {
   ShieldWarning as ShieldAlert,
   ShieldCheck,
   MapPin,
+  PaperPlaneTilt,
 } from '@phosphor-icons/react';
 import MapWidget, { hasActiveIncident } from '../../components/map/MapWidget';
 import LoadingSpinner from '../../components/shared/LoadingSpinner';
 import Card from '../../components/shared/Card';
+import Button from '../../components/shared/Button';
+import SmsBroadcastModal from '../../components/sms/SmsBroadcastModal';
 import styles from './DiseaseMap.module.css';
 
 // ---------------------------------------------------------------------------
@@ -20,6 +23,7 @@ export default function DiseaseMap() {
   const [farms, setFarms]             = useState([]);
   const [loading, setLoading]         = useState(true);
   const [focusTarget, setFocusTarget] = useState(null);
+  const [smsModalOpen, setSmsModalOpen] = useState(false);
 
   const loadFarms = useCallback(async () => {
     const { data } = await getMapFarms();
@@ -216,6 +220,21 @@ export default function DiseaseMap() {
                       </ul>
                     )}
                   </div>
+
+                  {(quarantineFarms.length > 0 || surveillanceFarms.length > 0) && (
+                    <div className={styles.smsActionBox}>
+                      <Button
+                        id="open-sms-broadcast-btn"
+                        variant="danger"
+                        size="sm"
+                        className={styles.smsBroadcastBtn}
+                        onClick={() => setSmsModalOpen(true)}
+                      >
+                        <PaperPlaneTilt size={14} weight="duotone" />
+                        Broadcast Emergency SMS ({quarantineFarms.length + surveillanceFarms.length})
+                      </Button>
+                    </div>
+                  )}
                 </div>
               )}
             </Card.Body>
@@ -268,6 +287,15 @@ export default function DiseaseMap() {
           </Card>
         </div>
       </div>
+
+      {smsModalOpen && (
+        <SmsBroadcastModal
+          isOpen={smsModalOpen}
+          onClose={() => setSmsModalOpen(false)}
+          quarantineFarms={quarantineFarms}
+          surveillanceFarms={surveillanceFarms}
+        />
+      )}
     </div>
   );
 }

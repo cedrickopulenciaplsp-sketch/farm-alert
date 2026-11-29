@@ -18,6 +18,7 @@ import DiseaseMap from './pages/map/DiseaseMap';
 import ComplianceLogs from './pages/compliance/ComplianceLogs';
 import BarangayManagement from './pages/admin/BarangayManagement';
 import UserManagement from './pages/admin/UserManagement';
+import SmsGateway from './pages/admin/SmsGateway';
 import AuditLogs from './pages/admin/AuditLogs';
 import FarmerPortal from './pages/farmer/FarmerPortal';
 import SplashScreen from './components/shared/SplashScreen';
@@ -85,6 +86,7 @@ function App() {
               <Route path="/settings"           element={<Navigate to="/settings/users" replace />} />
               <Route path="/settings/barangays" element={<BarangayManagement />} />
               <Route path="/settings/users"     element={<UserManagement />} />
+              <Route path="/settings/sms"       element={<SmsGateway />} />
               <Route path="/logs"               element={<AuditLogs />} />
 
               {/* Legacy admin redirects — preserve deep-links from bookmarks/external refs */}

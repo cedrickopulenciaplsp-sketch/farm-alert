@@ -18,6 +18,7 @@ const PAGE_TITLES = {
   '/compliance':         'Biosecurity Compliance',
   '/settings/barangays': 'Barangay Masterlist',
   '/settings/users':     'User Accounts',
+  '/settings/sms':       'SMS Gateway',
   '/settings':           'System Settings',
   '/logs':               'Audit Logs',
   '/analytics':          'Analytics',

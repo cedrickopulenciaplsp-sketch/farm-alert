@@ -9,6 +9,7 @@ import {
   MapTrifold as Map,
   MapPin,
   Users,
+  Phone,
   SignOut as LogOut,
   Shield,
   ShieldCheck,
@@ -35,6 +36,7 @@ const NAV_ITEMS = [
   { to: '/compliance',         icon: ShieldCheck,     label: 'Biosecurity Compliance', roles: ['admin', 'cvo_staff'] },
   { to: '/settings/barangays', icon: MapPin,          label: 'Barangay Masterlist',    roles: ['admin'] },
   { to: '/settings/users',     icon: Users,           label: 'User Accounts',          roles: ['admin'] },
+  { to: '/settings/sms',       icon: Phone,           label: 'SMS Gateway',            roles: ['admin'] },
   { to: '/logs',               icon: ClipboardList,   label: 'Audit Logs',             roles: ['admin'] },
 ];
 
