@@ -11,6 +11,7 @@ import {
   Prohibit as Ban,
   ArrowsClockwise as RefreshCw,
   Trash,
+  Warning as AlertTriangle,
 } from '@phosphor-icons/react';
 import {
   ROLE_LABELS,
@@ -25,6 +26,7 @@ import { useAuth } from '../../context/AuthContext';
 import Button from '../../components/shared/Button';
 import Card from '../../components/shared/Card';
 import { Select } from '../../components/shared/FormElements';
+import Modal from '../../components/shared/Modal';
 import SkeletonLoader from '../../components/shared/SkeletonLoader';
 import AccountModal from '../../components/admin/AccountModal';
 import styles from './UserManagement.module.css';
@@ -46,8 +48,10 @@ export default function UserManagement() {
   // Modal state
   const [modalOpen, setModalOpen]         = useState(false);
   const [editingAccount, setEditingAccount] = useState(null);
-  const [togglingId, setTogglingId]       = useState(null);
-  const [deletingId, setDeletingId]       = useState(null);
+  const [removeTarget, setRemoveTarget]     = useState(null);
+  const [removeError, setRemoveError]       = useState('');
+  const [togglingId, setTogglingId]         = useState(null);
+  const [deletingId, setDeletingId]         = useState(null);
 
   const loadData = useCallback(async () => {
     setLoading(true);
@@ -141,19 +145,31 @@ export default function UserManagement() {
     setTogglingId(null);
   }
 
-  async function handleRemoveAccount(acc) {
+  function handleOpenRemove(acc) {
+    setRemoveError('');
+    setRemoveTarget(acc);
+  }
+
+  async function handleConfirmRemove() {
+    if (!removeTarget) return;
+    const acc = removeTarget;
     setDeletingId(acc.account_id);
+    setRemoveError('');
     const { error: delErr } = await deleteAccount(acc.account_id, acc.email);
-    if (!delErr) {
-      setAccounts((prev) => prev.filter((row) => row.account_id !== acc.account_id));
-      await writeAuditLog({
-        userId:      profile?.user_id,
-        action:      `Removed authorized Google account '${acc.email}'`,
-        targetTable: 'users',
-        targetId:    String(acc.account_id),
-      });
+    if (delErr) {
+      setRemoveError(delErr.message ?? 'Failed to remove account. Please try again.');
+      setDeletingId(null);
+      return;
     }
+    setAccounts((prev) => prev.filter((row) => row.account_id !== acc.account_id));
+    await writeAuditLog({
+      userId:      profile?.user_id,
+      action:      `Removed authorized Google account '${acc.email}'`,
+      targetTable: 'users',
+      targetId:    String(acc.account_id),
+    });
     setDeletingId(null);
+    setRemoveTarget(null);
   }
 
   function renderRoleBadge(role) {
@@ -434,7 +450,7 @@ export default function UserManagement() {
                                     ? 'Cannot remove the only active City Veterinarian (Admin)'
                                     : 'Remove account'
                                 }
-                                onClick={() => handleRemoveAccount(acc)}
+                                onClick={() => handleOpenRemove(acc)}
                                 style={{ color: 'var(--color-danger)' }}
                               >
                                 <Trash size={13} aria-hidden="true" />
@@ -466,6 +482,84 @@ export default function UserManagement() {
         farms={farms}
         currentUserEmail={currentUserEmail}
       />
+
+      {/* ── Remove Account Confirmation Modal ────────────────────────────── */}
+      <Modal
+        isOpen={Boolean(removeTarget)}
+        onClose={() => { if (!deletingId) setRemoveTarget(null); }}
+        title="Remove Authorized Account"
+        size="sm"
+        footer={
+          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.625rem' }}>
+            <Button
+              id="remove-account-cancel-btn"
+              type="button"
+              variant="secondary"
+              disabled={Boolean(deletingId)}
+              onClick={() => setRemoveTarget(null)}
+            >
+              Cancel
+            </Button>
+            <Button
+              id="remove-account-confirm-btn"
+              type="button"
+              variant="danger"
+              loading={Boolean(deletingId)}
+              onClick={handleConfirmRemove}
+            >
+              <Trash size={14} aria-hidden="true" />
+              Yes, Remove Account
+            </Button>
+          </div>
+        }
+      >
+        {removeTarget && (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.875rem' }}>
+            <div
+              role="alert"
+              style={{
+                display: 'flex',
+                alignItems: 'flex-start',
+                gap: '0.625rem',
+                padding: '0.75rem 0.875rem',
+                background: 'var(--color-danger-light)',
+                border: '1px solid hsl(4, 74%, 86%)',
+                borderRadius: 'var(--radius-sm)',
+                color: 'var(--color-danger)',
+                fontSize: 'var(--text-sm)',
+                lineHeight: 1.5,
+              }}
+            >
+              <AlertTriangle size={18} style={{ flexShrink: 0, marginTop: 2 }} aria-hidden="true" />
+              <div>
+                <strong>Permanent Access Revocation</strong>
+                <p style={{ margin: '0.2rem 0 0', fontSize: 'var(--text-xs)' }}>
+                  This account will immediately lose access to sign in to FarmAlert. If you only want to block access temporarily, use <strong>Suspend</strong> instead.
+                </p>
+              </div>
+            </div>
+
+            <p style={{ margin: 0, fontSize: 'var(--text-sm)', color: 'var(--color-text-secondary)', lineHeight: 1.6 }}>
+              Are you sure you want to remove{' '}
+              <strong style={{ color: 'var(--color-text-primary)' }}>{removeTarget.display_name}</strong>{' '}
+              (<code style={{ fontSize: 'var(--text-xs)' }}>{removeTarget.email}</code>,{' '}
+              {ROLE_LABELS[removeTarget.role] || removeTarget.role})?
+            </p>
+
+            {removeTarget.role === 'farmer' && removeTarget.farm_name && (
+              <p style={{ margin: 0, fontSize: 'var(--text-xs)', color: 'var(--color-text-muted)', lineHeight: 1.5 }}>
+                This will also unlink their Google email from <strong>{removeTarget.farm_name}</strong> in the Farm Registry.
+              </p>
+            )}
+
+            {removeError && (
+              <p role="alert" style={{ margin: 0, fontSize: 'var(--text-xs)', color: 'var(--color-danger)', fontWeight: 600 }}>
+                {removeError}
+              </p>
+            )}
+          </div>
+        )}
+      </Modal>
     </div>
   );
 }
