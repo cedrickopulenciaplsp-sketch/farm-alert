@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useState, useCallback, useRef } from 'react';
 import { supabase } from '../lib/supabase';
 import { useAuth } from './AuthContext';
+import { calculateHaversineDistanceKm } from '../utils/geo';
 
 // ---------------------------------------------------------------------------
 // NotificationContext — real-time alerts for outbreaks and critical reports
@@ -73,7 +74,7 @@ export function NotificationProvider({ children }) {
     }
     supabase
       .from('v_farms_enriched')
-      .select('farm_id, barangay_id, barangay_name')
+      .select('farm_id, barangay_id, barangay_name, latitude, longitude')
       .eq('farm_id', userFarmId)
       .single()
       .then(({ data }) => {
@@ -82,6 +83,8 @@ export function NotificationProvider({ children }) {
             farm_id:       data.farm_id,
             barangay_id:   data.barangay_id,
             barangay_name: data.barangay_name,
+            latitude:      data.latitude,
+            longitude:     data.longitude,
           });
         }
       });
@@ -96,7 +99,7 @@ export function NotificationProvider({ children }) {
       Date.now() - REPORT_WINDOW_HOURS * 60 * 60 * 1000
     ).toISOString();
 
-    const [{ data: outbreaks, error: e1 }, { data: reports, error: e2 }] =
+    const [{ data: outbreaks, error: e1 }, { data: reports, error: e2 }, { data: farmCoords }] =
       await Promise.all([
         // Active outbreaks — use the enriched view (has disease_name, barangay_name)
         supabase
@@ -113,12 +116,33 @@ export function NotificationProvider({ children }) {
           .gte('created_at', windowStart)
           .order('created_at', { ascending: false })
           .limit(20),
+
+        // Coordinates for proximity-based 1km / 7km farmer alerts
+        supabase
+          .from('farms')
+          .select('farm_id, latitude, longitude'),
       ]);
 
     if (e1) console.error('[NotificationContext] outbreaks fetch error:', e1);
     if (e2) console.error('[NotificationContext] reports fetch error:', e2);
 
-    const outbreakNotifs = (outbreaks ?? []).map(buildOutbreakNotification);
+    const coordsMap = new Map();
+    if (farmCoords) {
+      for (const f of farmCoords) {
+        coordsMap.set(f.farm_id, { latitude: f.latitude, longitude: f.longitude });
+      }
+    }
+
+    const outbreaksWithCoords = (outbreaks ?? []).map((o) => {
+      const coords = o.farm_id ? coordsMap.get(o.farm_id) : null;
+      return {
+        ...o,
+        latitude:  o.latitude  ?? coords?.latitude  ?? null,
+        longitude: o.longitude ?? coords?.longitude ?? null,
+      };
+    });
+
+    const outbreakNotifs = outbreaksWithCoords.map(buildOutbreakNotification);
     const reportNotifs   = (reports   ?? []).map(buildReportNotification);
 
     // Merge and sort by timestamp descending
@@ -153,7 +177,22 @@ export function NotificationProvider({ children }) {
             .eq('outbreak_id', payload.new.outbreak_id)
             .single();
           if (!data) return;
-          const notif = buildOutbreakNotification(data);
+          let enrichedOutbreak = data;
+          if (data.farm_id && (!data.latitude || !data.longitude)) {
+            const { data: fCoords } = await supabase
+              .from('farms')
+              .select('latitude, longitude')
+              .eq('farm_id', data.farm_id)
+              .single();
+            if (fCoords) {
+              enrichedOutbreak = {
+                ...data,
+                latitude:  fCoords.latitude,
+                longitude: fCoords.longitude,
+              };
+            }
+          }
+          const notif = buildOutbreakNotification(enrichedOutbreak);
           setNotifications(prev => {
             if (prev.some(n => n.id === notif.id)) return prev;
             return [notif, ...prev];
@@ -243,16 +282,50 @@ export function NotificationProvider({ children }) {
       : null;
 
   const scopedNotifications = role === 'farmer'
-    ? notifications.filter((n) => {
-        if (!userFarmId && !activeFarmerBrgy) return false;
-        const matchesFarm = Boolean(n.raw?.farm_id && userFarmId && n.raw.farm_id === userFarmId);
-        const matchesBrgy = Boolean(
-          activeFarmerBrgy &&
-          ((n.raw?.barangay_id && n.raw.barangay_id === activeFarmerBrgy.barangay_id) ||
-            (n.raw?.barangay_name && n.raw.barangay_name === activeFarmerBrgy.barangay_name))
-        );
-        return matchesFarm || matchesBrgy;
-      })
+    ? notifications
+        .map((n) => {
+          if (!userFarmId && !activeFarmerBrgy) return null;
+          const matchesFarm = Boolean(n.raw?.farm_id && userFarmId && n.raw.farm_id === userFarmId);
+          const matchesBrgy = Boolean(
+            activeFarmerBrgy &&
+            ((n.raw?.barangay_id && n.raw.barangay_id === activeFarmerBrgy.barangay_id) ||
+              (n.raw?.barangay_name && n.raw.barangay_name === activeFarmerBrgy.barangay_name))
+          );
+
+          let proximityDist = null;
+          if (
+            n.type === 'outbreak' &&
+            !matchesFarm &&
+            activeFarmerBrgy?.latitude &&
+            activeFarmerBrgy?.longitude &&
+            n.raw?.latitude &&
+            n.raw?.longitude
+          ) {
+            const dist = calculateHaversineDistanceKm(
+              activeFarmerBrgy.latitude,
+              activeFarmerBrgy.longitude,
+              n.raw.latitude,
+              n.raw.longitude
+            );
+            if (dist != null && dist <= 7.0) {
+              proximityDist = dist;
+            }
+          }
+
+          if (!matchesFarm && !matchesBrgy && proximityDist == null) return null;
+
+          if (proximityDist != null) {
+            const zoneLabel = proximityDist <= 1.0 ? '1 km Quarantine Zone' : '7 km Surveillance Zone';
+            return {
+              ...n,
+              title: `${zoneLabel}: ${n.raw?.disease_name ?? 'Outbreak Alert'}`,
+              message: `Located ${proximityDist.toFixed(2)} km from your farm in Brgy. ${n.raw?.barangay_name}. Follow CVO biosecurity protocols.`,
+            };
+          }
+
+          return n;
+        })
+        .filter(Boolean)
     : notifications;
 
   const enriched = scopedNotifications.map(n => ({ ...n, read: readIds.includes(n.id) }));

@@ -15,6 +15,7 @@ import { getFarms } from '../../services/farms';
 import { getReports } from '../../services/reports';
 import { getOutbreaks, parseDiffDiagFromNotes } from '../../services/outbreaks';
 import { getComplianceLogs } from '../../services/compliance';
+import { getFarmExposure } from '../../utils/geo';
 import Card from '../../components/shared/Card';
 import Modal from '../../components/shared/Modal';
 import LoadingSpinner from '../../components/shared/LoadingSpinner';
@@ -102,17 +103,31 @@ export default function FarmerPortal() {
     return reports.filter((r) => r.farm_id === selectedFarm.farm_id);
   }, [reports, selectedFarm]);
 
-  // Active outbreaks in the farmer's barangay (Task 4.5)
+  const activeOutbreaks = useMemo(() => {
+    return outbreaks.filter(
+      (o) => o.status !== 'Resolved' && o.lab_result !== 'Negative'
+    );
+  }, [outbreaks]);
+
+  const ownFarmOutbreaks = useMemo(() => {
+    if (!selectedFarm) return [];
+    return activeOutbreaks.filter((o) => o.farm_id === selectedFarm.farm_id);
+  }, [activeOutbreaks, selectedFarm]);
+
+  const farmExposure = useMemo(() => {
+    if (!selectedFarm) return { zone: 'safe', minDistance: null, nearestOutbreak: null };
+    return getFarmExposure(selectedFarm, activeOutbreaks);
+  }, [selectedFarm, activeOutbreaks]);
+
+  // Active outbreaks in the farmer's barangay (Task 4.5 fallback)
   const barangayOutbreaks = useMemo(() => {
     if (!selectedFarm) return [];
-    return outbreaks.filter(
+    return activeOutbreaks.filter(
       (o) =>
-        o.status !== 'Resolved' &&
-        o.lab_result !== 'Negative' &&
-        (o.barangay_id === selectedFarm.barangay_id ||
-          o.barangay_name === selectedFarm.barangay_name)
+        o.barangay_id === selectedFarm.barangay_id ||
+        o.barangay_name === selectedFarm.barangay_name
     );
-  }, [outbreaks, selectedFarm]);
+  }, [activeOutbreaks, selectedFarm]);
 
   // Latest biosecurity compliance inspection for this farm (Task 4.2)
   const latestCompliance = useMemo(() => {
@@ -215,8 +230,54 @@ export default function FarmerPortal() {
         </div>
       </section>
 
-      {/* ── Task 4.5: Localized Barangay Disease Advisory Card ───────────── */}
-      {barangayOutbreaks.length > 0 ? (
+      {/* ── Task 4.5: Localized GIS Buffer Zone & Barangay Advisory Card ──── */}
+      {ownFarmOutbreaks.length > 0 ? (
+        <div className={styles.advisoryAlert} role="alert">
+          <ShieldAlert size={24} weight="duotone" style={{ flexShrink: 0, marginTop: 2 }} />
+          <div>
+            <h2 className={styles.advisoryTitle}>
+              Active Disease Incident on Your Farm ({selectedFarm?.farm_name})
+            </h2>
+            <p className={styles.advisoryDesc}>
+              Your farm holding currently has an active incident for{' '}
+              <strong>
+                {ownFarmOutbreaks.map((o) => o.disease_name).filter((v, i, a) => a.indexOf(v) === i).join(', ')}
+              </strong>
+              . A <strong>1 km Quarantine Zone</strong> and <strong>7 km Surveillance Zone</strong> are projected around your farm. Strictly prohibit animal movement in or out of the premises and coordinate with the assigned CVO Veterinary Inspector.
+            </p>
+          </div>
+        </div>
+      ) : farmExposure.zone === 'quarantine' ? (
+        <div className={styles.advisoryAlert} role="alert">
+          <ShieldAlert size={24} weight="duotone" style={{ flexShrink: 0, marginTop: 2 }} />
+          <div>
+            <h2 className={styles.advisoryTitle}>
+              1 km Quarantine Zone Alert — Immediate Biosecurity Lockdown
+            </h2>
+            <p className={styles.advisoryDesc}>
+              Your farm is located <strong>{farmExposure.minDistance?.toFixed(2)} km</strong> from an active{' '}
+              <strong>{farmExposure.nearestOutbreak?.disease_name || 'disease'}</strong> incident in{' '}
+              <strong>Brgy. {farmExposure.nearestOutbreak?.barangay_name}</strong> (inside the{' '}
+              <strong>1 km Infected / Quarantine Zone</strong>). Strictly enforce animal movement lockdown, footbaths, and immediately report any fever or mortality using the red button above.
+            </p>
+          </div>
+        </div>
+      ) : farmExposure.zone === 'surveillance' ? (
+        <div className={styles.advisoryWarning} role="alert">
+          <ShieldAlert size={24} weight="duotone" style={{ flexShrink: 0, marginTop: 2 }} />
+          <div>
+            <h2 className={styles.advisoryTitle}>
+              7 km Surveillance Zone Advisory — Elevated Monitoring
+            </h2>
+            <p className={styles.advisoryDesc}>
+              Your farm is located <strong>{farmExposure.minDistance?.toFixed(2)} km</strong> from an active{' '}
+              <strong>{farmExposure.nearestOutbreak?.disease_name || 'disease'}</strong> incident in{' '}
+              <strong>Brgy. {farmExposure.nearestOutbreak?.barangay_name}</strong> (inside the{' '}
+              <strong>7 km Surveillance Zone</strong>). Strictly enforce footbaths, restrict visitor and livestock transport, and immediately report any fever or mortality using the red button above.
+            </p>
+          </div>
+        </div>
+      ) : barangayOutbreaks.length > 0 ? (
         <div className={styles.advisoryAlert} role="alert">
           <ShieldAlert size={24} weight="duotone" style={{ flexShrink: 0, marginTop: 2 }} />
           <div>
@@ -237,10 +298,10 @@ export default function FarmerPortal() {
           <CheckCircle2 size={22} weight="duotone" style={{ flexShrink: 0 }} />
           <div>
             <h2 className={styles.advisoryTitle}>
-              No Active Disease Alerts in Barangay {selectedFarm?.barangay_name || 'Your Area'}
+              No Active Disease Alerts in Barangay {selectedFarm?.barangay_name || 'Your Area'} or Nearby Buffer Zones
             </h2>
             <p className={styles.advisoryDesc}>
-              Your barangay is currently clear of active livestock disease outbreaks. Continue routine disinfection and biosecurity protocols.
+              Your farm is outside active 1 km Quarantine and 7 km Surveillance zones. Continue routine disinfection and biosecurity protocols.
             </p>
           </div>
         </div>

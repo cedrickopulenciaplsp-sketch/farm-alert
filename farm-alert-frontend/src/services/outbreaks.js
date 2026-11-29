@@ -93,7 +93,7 @@ export async function getOutbreaks({ status = null } = {}) {
       .order('created_at', { ascending: false }),
     supabase
       .from('farms')
-      .select('farm_id, livestock_type_id'),
+      .select('farm_id, livestock_type_id, latitude, longitude'),
   ]);
 
   if (outbreaksRes.error || !outbreaksRes.data) {
@@ -111,22 +111,29 @@ export async function getOutbreaks({ status = null } = {}) {
     }
   }
 
-  // Map farm_id -> livestock_type_id
-  const farmTypeMap = new Map();
+  // Map farm_id -> livestock_type_id & GPS coordinates
+  const farmMetaMap = new Map();
   if (farmsRes.data) {
     for (const f of farmsRes.data) {
-      farmTypeMap.set(f.farm_id, f.livestock_type_id);
+      farmMetaMap.set(f.farm_id, {
+        livestock_type_id: f.livestock_type_id,
+        latitude:          f.latitude,
+        longitude:         f.longitude,
+      });
     }
   }
 
   const enriched = outbreaksRes.data.map((o) => {
     const diff = diffMap.get(o.outbreak_id);
     const hasDiff = diff && diff.presumptiveDisease && diff.presumptiveDisease !== o.disease_name;
+    const farmMeta = o.farm_id ? farmMetaMap.get(o.farm_id) : null;
     return {
       ...o,
       presumptive_disease_name: hasDiff ? diff.presumptiveDisease : (o.presumptive_disease_name || null),
       lab_reference:            hasDiff ? (diff.labRef || null) : (o.lab_reference || null),
-      livestock_type_id:        o.farm_id ? (farmTypeMap.get(o.farm_id) ?? null) : null,
+      livestock_type_id:        farmMeta?.livestock_type_id ?? null,
+      latitude:                 o.latitude  ?? farmMeta?.latitude  ?? null,
+      longitude:                o.longitude ?? farmMeta?.longitude ?? null,
     };
   });
 

@@ -122,6 +122,17 @@
   color: #991b1b;
 }
 
+.advisoryWarning {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.875rem;
+  padding: 1.1rem 1.25rem;
+  border-radius: var(--radius-md);
+  border: 1.5px solid #fcd34d;
+  background: #fffbeb;
+  color: #92400e;
+}
+
 .advisorySafe {
   display: flex;
   align-items: center;
@@ -338,6 +349,7 @@
   }
 
   .advisoryAlert,
+  .advisoryWarning,
   .advisorySafe {
     padding: 0.9rem;
     gap: 0.65rem;
@@ -372,6 +384,12 @@
   background: rgba(239, 68, 68, 0.14);
   border-color: rgba(248, 113, 113, 0.4);
   color: #fecaca;
+}
+
+:global(html.dark) .advisoryWarning {
+  background: rgba(245, 158, 11, 0.14);
+  border-color: rgba(251, 191, 36, 0.4);
+  color: #fde68a;
 }
 
 :global(html.dark) .advisorySafe {
