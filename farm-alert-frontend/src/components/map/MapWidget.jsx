@@ -7,10 +7,11 @@
  * The standalone DiseaseMap page continues to own its own data fetching
  * and realtime subscriptions, then passes the result to this widget.
  */
-import { MapContainer, TileLayer, Marker, Popup, Circle } from 'react-leaflet';
-import React from 'react';
+import { MapContainer, TileLayer, Marker, Popup, Circle, useMap } from 'react-leaflet';
+import React, { useEffect, useRef } from 'react';
 import L from 'leaflet';
 import { ShieldWarning as ShieldAlert } from '@phosphor-icons/react';
+import { getFarmExposure } from '../../utils/geo';
 
 // ── Fix default Leaflet icons (must run once, module-level) ──────────────────
 delete L.Icon.Default.prototype._getIconUrl;
@@ -63,15 +64,49 @@ import MapLockControl from './MapLockControl';
 const MAP_CENTER = [14.0722, 121.3253];
 
 /**
- * @param {object}   props
- * @param {Array}    props.farms     – Array of farm objects from v_map_farms view.
- *                                    Only farms with latitude & longitude are rendered.
- * @param {number}   props.zoom      – Initial zoom level (default 13).
- * @param {string}   props.className – Optional CSS class for the MapContainer element.
- * @param {string}   props.style     – Optional inline style object for the MapContainer.
+ * Smoothly flies to a selected farm and opens its Leaflet popup when clicked from the sidebar.
  */
-export default function MapWidget({ farms = [], zoom = 13, className = '', style = {} }) {
+function MapFocusHandler({ focusTarget, markerRefs }) {
+  const map = useMap();
+
+  useEffect(() => {
+    const farm = focusTarget?.farm;
+    if (!farm?.latitude || !farm?.longitude) return;
+
+    const targetZoom = Math.max(map.getZoom(), 14);
+    map.flyTo([farm.latitude, farm.longitude], targetZoom, { duration: 0.7 });
+
+    const marker = markerRefs.current[farm.farm_id];
+    if (!marker) return undefined;
+
+    const timer = setTimeout(() => {
+      marker.openPopup();
+    }, 250);
+    return () => clearTimeout(timer);
+  }, [focusTarget, map, markerRefs]);
+
+  return null;
+}
+
+/**
+ * @param {object}   props
+ * @param {Array}    props.farms       – Array of farm objects from v_map_farms view.
+ *                                       Only farms with latitude & longitude are rendered.
+ * @param {number}   props.zoom        – Initial zoom level (default 13).
+ * @param {string}   props.className   – Optional CSS class for the MapContainer element.
+ * @param {object}   props.style       – Optional inline style object for the MapContainer.
+ * @param {object}   props.focusTarget – Optional `{ farm, nonce }` to pan to and open popup.
+ */
+export default function MapWidget({
+  farms = [],
+  zoom = 13,
+  className = '',
+  style = {},
+  focusTarget = null,
+}) {
+  const markerRefs = useRef({});
   const validFarms = farms.filter(f => f.latitude && f.longitude);
+  const infectedFarms = validFarms.filter(hasActiveIncident);
 
   return (
     <MapContainer
@@ -88,6 +123,9 @@ export default function MapWidget({ farms = [], zoom = 13, className = '', style
 
       {/* Lock Toggle for Scroll Zoom */}
       <MapLockControl />
+
+      {/* Sidebar click-to-pan handler */}
+      <MapFocusHandler focusTarget={focusTarget} markerRefs={markerRefs} />
 
       {/* ── Buffer Zones (Underneath Markers) ── */}
       {validFarms.map(farm => {
@@ -121,16 +159,23 @@ export default function MapWidget({ farms = [], zoom = 13, className = '', style
         );
       })}
 
-      {farms.filter(f => f.latitude && f.longitude).map(farm => {
+      {validFarms.map(farm => {
         const hasIncident = hasActiveIncident(farm);
+        const showExposure = !hasIncident && farm.farm_status !== 'Temporarily Closed' && infectedFarms.length > 0;
+        const exposure = showExposure ? getFarmExposure(farm, infectedFarms) : null;
+
         return (
           <Marker
             key={farm.farm_id}
             position={[farm.latitude, farm.longitude]}
             icon={resolveIcon(farm)}
+            ref={(el) => {
+              if (el) markerRefs.current[farm.farm_id] = el;
+              else delete markerRefs.current[farm.farm_id];
+            }}
           >
             <Popup>
-              <div style={{ fontFamily: 'var(--font-body)', minWidth: 180 }}>
+              <div style={{ fontFamily: 'var(--font-body)', minWidth: 195 }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 6 }}>
                   <strong style={{ fontSize: 13 }}>{farm.farm_name}</strong>
                   {hasIncident && <ShieldAlert size={13} color="var(--color-danger)" />}
@@ -166,6 +211,31 @@ export default function MapWidget({ farms = [], zoom = 13, className = '', style
                       </p>
                     )}
                   </div>
+                )}
+                {exposure?.zone === 'quarantine' && (
+                  <div style={{ marginTop: 6, padding: '6px 8px', background: 'hsl(4, 74%, 94%)', border: '1px solid hsl(4, 74%, 82%)', borderRadius: 4 }}>
+                    <p style={{ fontSize: 11, margin: '0 0 2px', fontWeight: 700, color: 'hsl(4, 74%, 38%)' }}>
+                      1 km Quarantine Zone Alert
+                    </p>
+                    <p style={{ fontSize: 11, margin: 0, color: 'hsl(4, 74%, 35%)', lineHeight: 1.4 }}>
+                      {exposure.minDistance.toFixed(2)} km from {exposure.nearestOutbreak?.farm_name || 'Outbreak'} — Strict Animal Movement Lockdown Required.
+                    </p>
+                  </div>
+                )}
+                {exposure?.zone === 'surveillance' && (
+                  <div style={{ marginTop: 6, padding: '6px 8px', background: 'hsl(38, 95%, 93%)', border: '1px solid hsl(38, 85%, 78%)', borderRadius: 4 }}>
+                    <p style={{ fontSize: 11, margin: '0 0 2px', fontWeight: 700, color: 'hsl(32, 85%, 30%)' }}>
+                      7 km Surveillance Zone
+                    </p>
+                    <p style={{ fontSize: 11, margin: 0, color: 'hsl(32, 80%, 28%)', lineHeight: 1.4 }}>
+                      {exposure.minDistance.toFixed(2)} km from {exposure.nearestOutbreak?.farm_name || 'Outbreak'} — Elevated Biosecurity &amp; Fever Monitoring.
+                    </p>
+                  </div>
+                )}
+                {exposure?.zone === 'safe' && (
+                  <p style={{ fontSize: 11, margin: '6px 0 0', fontWeight: 600, color: 'hsl(145, 58%, 32%)' }}>
+                    Outside Buffer Zones (&gt; 7 km Safe Area)
+                  </p>
                 )}
               </div>
             </Popup>

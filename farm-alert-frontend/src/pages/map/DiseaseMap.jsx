@@ -1,7 +1,13 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useMemo } from 'react';
 import { getMapFarms } from '../../services/analytics';
 import { useRealtime } from '../../hooks/useRealtime';
-import { Heartbeat as Activity } from '@phosphor-icons/react';
+import { getFarmExposure } from '../../utils/geo';
+import {
+  Heartbeat as Activity,
+  ShieldWarning as ShieldAlert,
+  ShieldCheck,
+  MapPin,
+} from '@phosphor-icons/react';
 import MapWidget, { hasActiveIncident } from '../../components/map/MapWidget';
 import LoadingSpinner from '../../components/shared/LoadingSpinner';
 import Card from '../../components/shared/Card';
@@ -11,8 +17,9 @@ import styles from './DiseaseMap.module.css';
 // DiseaseMap — main page
 // ---------------------------------------------------------------------------
 export default function DiseaseMap() {
-  const [farms, setFarms]     = useState([]);
-  const [loading, setLoading] = useState(true);
+  const [farms, setFarms]             = useState([]);
+  const [loading, setLoading]         = useState(true);
+  const [focusTarget, setFocusTarget] = useState(null);
 
   const loadFarms = useCallback(async () => {
     const { data } = await getMapFarms();
@@ -26,6 +33,40 @@ export default function DiseaseMap() {
   useRealtime('outbreak_alerts', () => loadFarms());
   useRealtime('farms',           () => loadFarms());
 
+  const handleFocusFarm = useCallback((farm) => {
+    setFocusTarget(prev => ({ farm, nonce: (prev?.nonce ?? 0) + 1 }));
+  }, []);
+
+  const infectedFarms = useMemo(() => farms.filter(hasActiveIncident), [farms]);
+  const closedFarms   = useMemo(() => farms.filter(f => f.farm_status === 'Temporarily Closed'), [farms]);
+  const healthyFarms  = useMemo(
+    () => farms.filter(f => f.farm_status !== 'Temporarily Closed' && !hasActiveIncident(f)),
+    [farms]
+  );
+
+  const { quarantineFarms, surveillanceFarms } = useMemo(() => {
+    if (infectedFarms.length === 0) {
+      return { quarantineFarms: [], surveillanceFarms: [] };
+    }
+
+    const q = [];
+    const s = [];
+
+    for (const farm of healthyFarms) {
+      const exposure = getFarmExposure(farm, infectedFarms);
+      if (exposure.zone === 'quarantine') {
+        q.push({ farm, ...exposure });
+      } else if (exposure.zone === 'surveillance') {
+        s.push({ farm, ...exposure });
+      }
+    }
+
+    q.sort((a, b) => a.minDistance - b.minDistance);
+    s.sort((a, b) => a.minDistance - b.minDistance);
+
+    return { quarantineFarms: q, surveillanceFarms: s };
+  }, [healthyFarms, infectedFarms]);
+
   if (loading) {
     return (
       <div className={styles.loadingWrapper}>
@@ -33,10 +74,6 @@ export default function DiseaseMap() {
       </div>
     );
   }
-
-  const infectedFarms = farms.filter(hasActiveIncident);
-  const closedFarms   = farms.filter(f => f.farm_status === 'Temporarily Closed');
-  const healthyFarms  = farms.filter(f => f.farm_status !== 'Temporarily Closed' && !hasActiveIncident(f));
 
   return (
     <div className={styles.page}>
@@ -53,13 +90,14 @@ export default function DiseaseMap() {
           <MapWidget
             farms={farms}
             zoom={13}
+            focusTarget={focusTarget}
             className={styles.map}
           />
         </div>
 
         {/* ── Sidebar ─────────────────────────────────────────────────────── */}
         <div className={styles.sidebar}>
-          <Card className={styles.sidebarCard}>
+          <Card className={styles.sidebarCardCompact}>
             <Card.Header title="Active Incidents" />
             <Card.Body className={styles.sidebarBody}>
               {infectedFarms.length === 0 ? (
@@ -67,12 +105,19 @@ export default function DiseaseMap() {
               ) : (
                 <ul className={styles.incidentList}>
                   {infectedFarms.map(f => (
-                    <li key={f.farm_id} className={styles.incidentItem}>
-                      <Activity size={14} color="var(--color-danger)" />
-                      <div>
-                        <strong>{f.farm_name}</strong>
-                        <p>{f.latest_disease} ({f.barangay_name})</p>
-                      </div>
+                    <li key={f.farm_id}>
+                      <button
+                        type="button"
+                        className={styles.incidentItemBtn}
+                        onClick={() => handleFocusFarm(f)}
+                        title={`Locate ${f.farm_name} on map`}
+                      >
+                        <Activity size={14} color="var(--color-danger)" style={{ flexShrink: 0, marginTop: 2 }} />
+                        <div>
+                          <strong>{f.farm_name}</strong>
+                          <p>{f.latest_disease} ({f.barangay_name})</p>
+                        </div>
+                      </button>
                     </li>
                   ))}
                 </ul>
@@ -80,7 +125,103 @@ export default function DiseaseMap() {
             </Card.Body>
           </Card>
 
-          <Card className={styles.sidebarCard}>
+          <Card className={styles.sidebarCardExposure}>
+            <Card.Header title="Buffer Zone Exposure" />
+            <Card.Body className={styles.sidebarBody}>
+              {infectedFarms.length === 0 ? (
+                <div className={styles.safeExposureBox}>
+                  <ShieldCheck size={18} color="var(--color-success)" style={{ flexShrink: 0, marginTop: 1 }} />
+                  <p>
+                    No active disease buffer zones. All registered farms in San Pablo City are currently in safe status.
+                  </p>
+                </div>
+              ) : (
+                <div className={styles.exposureContainer}>
+                  {/* 1 km Quarantine Zone */}
+                  <div className={styles.exposureSection}>
+                    <div className={styles.exposureHeader}>
+                      <span className={styles.exposureTitle}>
+                        <ShieldAlert size={13} color="hsl(4, 74%, 42%)" />
+                        1 km Quarantine Zone
+                      </span>
+                      <span className={`${styles.exposureBadge} ${styles.badgeQuarantine}`}>
+                        {quarantineFarms.length} {quarantineFarms.length === 1 ? 'Farm' : 'Farms'}
+                      </span>
+                    </div>
+                    {quarantineFarms.length === 0 ? (
+                      <p className={styles.exposureEmpty}>No neighboring farms within 1 km.</p>
+                    ) : (
+                      <ul className={styles.exposureList}>
+                        {quarantineFarms.map(({ farm, minDistance }) => (
+                          <li key={farm.farm_id}>
+                            <button
+                              type="button"
+                              className={`${styles.exposureItem} ${focusTarget?.farm?.farm_id === farm.farm_id ? styles.exposureItemActive : ''}`}
+                              onClick={() => handleFocusFarm(farm)}
+                              title={`Pan map to ${farm.farm_name}`}
+                            >
+                              <div className={styles.exposureFarmInfo}>
+                                <span className={styles.exposureFarmName}>{farm.farm_name}</span>
+                                <span className={styles.exposureFarmBrgy}>
+                                  <MapPin size={10} aria-hidden="true" />
+                                  {farm.barangay_name}
+                                </span>
+                              </div>
+                              <span className={`${styles.distanceTag} ${styles.distanceQuarantine}`}>
+                                {minDistance.toFixed(2)} km
+                              </span>
+                            </button>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                  </div>
+
+                  {/* 7 km Surveillance Zone */}
+                  <div className={styles.exposureSection}>
+                    <div className={styles.exposureHeader}>
+                      <span className={styles.exposureTitle}>
+                        <ShieldAlert size={13} color="hsl(32, 85%, 36%)" />
+                        7 km Surveillance Zone
+                      </span>
+                      <span className={`${styles.exposureBadge} ${styles.badgeSurveillance}`}>
+                        {surveillanceFarms.length} {surveillanceFarms.length === 1 ? 'Farm' : 'Farms'}
+                      </span>
+                    </div>
+                    {surveillanceFarms.length === 0 ? (
+                      <p className={styles.exposureEmpty}>No neighboring farms between 1 km and 7 km.</p>
+                    ) : (
+                      <ul className={styles.exposureList}>
+                        {surveillanceFarms.map(({ farm, minDistance }) => (
+                          <li key={farm.farm_id}>
+                            <button
+                              type="button"
+                              className={`${styles.exposureItem} ${focusTarget?.farm?.farm_id === farm.farm_id ? styles.exposureItemActive : ''}`}
+                              onClick={() => handleFocusFarm(farm)}
+                              title={`Pan map to ${farm.farm_name}`}
+                            >
+                              <div className={styles.exposureFarmInfo}>
+                                <span className={styles.exposureFarmName}>{farm.farm_name}</span>
+                                <span className={styles.exposureFarmBrgy}>
+                                  <MapPin size={10} aria-hidden="true" />
+                                  {farm.barangay_name}
+                                </span>
+                              </div>
+                              <span className={`${styles.distanceTag} ${styles.distanceSurveillance}`}>
+                                {minDistance.toFixed(2)} km
+                              </span>
+                            </button>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                  </div>
+                </div>
+              )}
+            </Card.Body>
+          </Card>
+
+          <Card className={styles.sidebarCardCompact}>
             <Card.Header title="Map Legend" />
             <Card.Body className={styles.sidebarBody}>
               <ul className={styles.legendList}>
