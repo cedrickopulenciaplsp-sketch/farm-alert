@@ -14,12 +14,14 @@ import LoadingSpinner from '../../components/shared/LoadingSpinner';
 import Card from '../../components/shared/Card';
 import Button from '../../components/shared/Button';
 import SmsBroadcastModal from '../../components/sms/SmsBroadcastModal';
+import { useAuth } from '../../context/AuthContext';
 import styles from './DiseaseMap.module.css';
 
 // ---------------------------------------------------------------------------
 // DiseaseMap — main page
 // ---------------------------------------------------------------------------
 export default function DiseaseMap() {
+  const { userRole } = useAuth();
   const [farms, setFarms]             = useState([]);
   const [loading, setLoading]         = useState(true);
   const [focusTarget, setFocusTarget] = useState(null);
@@ -221,7 +223,7 @@ export default function DiseaseMap() {
                     )}
                   </div>
 
-                  {(quarantineFarms.length > 0 || surveillanceFarms.length > 0) && (
+                  {userRole === 'admin' && (quarantineFarms.length > 0 || surveillanceFarms.length > 0) && (
                     <div className={styles.smsActionBox}>
                       <Button
                         id="open-sms-broadcast-btn"
@@ -288,7 +290,7 @@ export default function DiseaseMap() {
         </div>
       </div>
 
-      {smsModalOpen && (
+      {userRole === 'admin' && smsModalOpen && (
         <SmsBroadcastModal
           isOpen={smsModalOpen}
           onClose={() => setSmsModalOpen(false)}
