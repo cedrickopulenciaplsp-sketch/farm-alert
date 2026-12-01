@@ -18,6 +18,7 @@ import {
 } from '@phosphor-icons/react';
 import { signOut } from '../../services/auth';
 import { getActiveOutbreakCount } from '../../services/outbreaks';
+import { getFarmChangeRequests } from '../../services/farmChangeRequests';
 import { useAuth } from '../../context/AuthContext';
 import { supabase } from '../../lib/supabase';
 import styles from './Sidebar.module.css';
@@ -111,6 +112,60 @@ function OutbreakNavItem({ onNavigate }) {
 }
 
 // ---------------------------------------------------------------------------
+// FarmsNavItem — highlights Admin-only pending Farmer profile change requests
+// ---------------------------------------------------------------------------
+function FarmsNavItem({ onNavigate, userRole }) {
+  const [pendingCount, setPendingCount] = useState(0);
+  const isAdmin = userRole === 'admin';
+
+  useEffect(() => {
+    if (!isAdmin) return undefined;
+    let active = true;
+
+    async function fetchPending() {
+      const { data } = await getFarmChangeRequests({ status: 'Pending' });
+      if (active) setPendingCount(data?.length ?? 0);
+    }
+    fetchPending();
+
+    const channel = supabase
+      .channel('farm-change-requests-badge')
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'farm_profile_change_requests' },
+        () => fetchPending()
+      )
+      .subscribe();
+
+    return () => {
+      active = false;
+      supabase.removeChannel(channel);
+    };
+  }, [isAdmin]);
+
+  return (
+    <li>
+      <NavLink
+        to="/farms"
+        onClick={onNavigate}
+        className={({ isActive }) =>
+          `${styles.navItem}${isActive ? ` ${styles.active}` : ''}`
+        }
+        aria-label={`Farms${pendingCount > 0 ? ` — ${pendingCount} pending change requests` : ''}`}
+      >
+        <Tractor size={18} className={styles.navIcon} aria-hidden="true" weight="duotone" />
+        Farms
+        {isAdmin && pendingCount > 0 && (
+          <span className={styles.requestBadge} title={`${pendingCount} pending profile update request(s)`}>
+            {pendingCount > 9 ? '9+' : pendingCount}
+          </span>
+        )}
+      </NavLink>
+    </li>
+  );
+}
+
+// ---------------------------------------------------------------------------
 // Sidebar component
 // ---------------------------------------------------------------------------
 export default function Sidebar({ isOpen = false, onClose }) {
@@ -167,6 +222,8 @@ export default function Sidebar({ isOpen = false, onClose }) {
             {visibleItems.map(item =>
               item.to === '/outbreaks'
                 ? <OutbreakNavItem key="/outbreaks" onNavigate={onClose} />
+                : item.to === '/farms'
+                ? <FarmsNavItem key="/farms" onNavigate={onClose} userRole={userRole} />
                 : <NavItem key={item.to} {...item} onNavigate={onClose} />
             )}
           </ul>

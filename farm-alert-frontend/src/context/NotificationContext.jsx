@@ -2,6 +2,7 @@ import { createContext, useContext, useEffect, useState, useCallback, useRef } f
 import { supabase } from '../lib/supabase';
 import { useAuth } from './AuthContext';
 import { calculateHaversineDistanceKm } from '../utils/geo';
+import { getFarmChangeRequests, getChangeDiffItems } from '../services/farmChangeRequests';
 
 // ---------------------------------------------------------------------------
 // NotificationContext — real-time alerts for outbreaks and critical reports
@@ -55,6 +56,21 @@ function buildReportNotification(report) {
   };
 }
 
+function buildChangeRequestNotification(req) {
+  const diffs = getChangeDiffItems(req.requested_changes, req.previous_values);
+  const fieldsText = diffs.map((d) => d.label).join(', ') || 'farm profile';
+  return {
+    id: `change-req-${req.request_id}`,
+    type: 'change_request',
+    severity: 'severe',
+    title: `Profile Update Request: ${req.farms?.farm_name || 'Farm Holding'}`,
+    message: `${req.requested_by_email || 'Farmer'} requested changes (${fieldsText}). Click to review in Farms.`,
+    timestamp: req.created_at,
+    link: '/farms',
+    raw: req,
+  };
+}
+
 // ---------------------------------------------------------------------------
 // Provider
 // ---------------------------------------------------------------------------
@@ -99,7 +115,7 @@ export function NotificationProvider({ children }) {
       Date.now() - REPORT_WINDOW_HOURS * 60 * 60 * 1000
     ).toISOString();
 
-    const [{ data: outbreaks, error: e1 }, { data: reports, error: e2 }, { data: farmCoords }] =
+    const [{ data: outbreaks, error: e1 }, { data: reports, error: e2 }, { data: farmCoords }, changeReqRes] =
       await Promise.all([
         // Active outbreaks — use the enriched view (has disease_name, barangay_name)
         supabase
@@ -121,6 +137,11 @@ export function NotificationProvider({ children }) {
         supabase
           .from('farms')
           .select('farm_id, latitude, longitude'),
+
+        // Pending farmer profile change requests (Admin only)
+        role === 'admin'
+          ? getFarmChangeRequests({ status: 'Pending' })
+          : Promise.resolve({ data: [] }),
       ]);
 
     if (e1) console.error('[NotificationContext] outbreaks fetch error:', e1);
@@ -142,16 +163,19 @@ export function NotificationProvider({ children }) {
       };
     });
 
-    const outbreakNotifs = outbreaksWithCoords.map(buildOutbreakNotification);
-    const reportNotifs   = (reports   ?? []).map(buildReportNotification);
+    const outbreakNotifs    = outbreaksWithCoords.map(buildOutbreakNotification);
+    const reportNotifs      = (reports ?? []).map(buildReportNotification);
+    const changeReqNotifs   = role === 'admin'
+      ? (changeReqRes?.data ?? []).map(buildChangeRequestNotification)
+      : [];
 
     // Merge and sort by timestamp descending
-    const merged = [...outbreakNotifs, ...reportNotifs].sort(
+    const merged = [...outbreakNotifs, ...reportNotifs, ...changeReqNotifs].sort(
       (a, b) => new Date(b.timestamp) - new Date(a.timestamp)
     );
 
     setNotifications(merged);
-  }, [session]);
+  }, [session, role]);
 
   // Load once auth is ready
   useEffect(() => {
@@ -214,6 +238,43 @@ export function NotificationProvider({ children }) {
 
     return () => { supabase.removeChannel(channel); };
   }, [session]);
+
+  // ── Real-time: farm_profile_change_requests (Admin only) ──────────────────
+  useEffect(() => {
+    if (!session || role !== 'admin') return;
+
+    const channel = supabase
+      .channel('notif-farm-change-requests')
+      .on(
+        'postgres_changes',
+        { event: 'INSERT', schema: 'public', table: 'farm_profile_change_requests' },
+        async (payload) => {
+          const { data } = await supabase
+            .from('farm_profile_change_requests')
+            .select('*, farms(farm_name)')
+            .eq('request_id', payload.new.request_id)
+            .single();
+          const notif = buildChangeRequestNotification(data ?? payload.new);
+          setNotifications(prev => {
+            if (prev.some(n => n.id === notif.id)) return prev;
+            return [notif, ...prev];
+          });
+        }
+      )
+      .on(
+        'postgres_changes',
+        { event: 'UPDATE', schema: 'public', table: 'farm_profile_change_requests' },
+        (payload) => {
+          if (payload.new.status !== 'Pending') {
+            const removeId = `change-req-${payload.new.request_id}`;
+            setNotifications(prev => prev.filter(n => n.id !== removeId));
+          }
+        }
+      )
+      .subscribe();
+
+    return () => { supabase.removeChannel(channel); };
+  }, [session, role]);
 
   // ── Real-time: disease_reports ────────────────────────────────────────────
   useEffect(() => {
