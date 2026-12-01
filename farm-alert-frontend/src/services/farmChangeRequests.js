@@ -120,7 +120,10 @@ export async function submitFarmChangeRequest({
     if (!(key in (requestedChanges || {}))) continue;
     const nextVal = requestedChanges[key];
     const prevVal = farm[key] ?? null;
-    if (String(nextVal ?? '') !== String(prevVal ?? '')) {
+    const isEquivalentStatus =
+      key === 'status' &&
+      formatFieldValue('status', nextVal) === formatFieldValue('status', prevVal);
+    if (!isEquivalentStatus && String(nextVal ?? '') !== String(prevVal ?? '')) {
       sanitizedChanges[key] = nextVal;
       previousValues[key] = prevVal;
     }
@@ -180,8 +183,6 @@ export async function approveFarmChangeRequest({ request, adminUserId, adminNote
   if (Object.keys(farmPatch).length === 0) {
     return { error: { message: 'Request contains no applicable farm fields.' } };
   }
-
-  farmPatch.updated_at = new Date().toISOString();
 
   const { error: farmErr } = await supabase
     .from('farms')
