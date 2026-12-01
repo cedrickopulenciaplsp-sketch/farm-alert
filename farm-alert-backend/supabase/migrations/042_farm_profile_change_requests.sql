@@ -29,6 +29,36 @@ CREATE TABLE IF NOT EXISTS public.farm_profile_change_requests (
 CREATE INDEX IF NOT EXISTS idx_farm_change_req_farm_status
   ON public.farm_profile_change_requests (farm_id, status, created_at DESC);
 
+-- Helper: resolve current signed-in user's linked farm_id consistently across
+-- authorized_accounts, farms.farmer_email, and public.users (SECURITY DEFINER).
+CREATE OR REPLACE FUNCTION public.current_farmer_farm_id()
+RETURNS UUID
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = public
+AS $$
+  SELECT COALESCE(
+    (SELECT a.farm_id
+       FROM public.authorized_accounts a
+      WHERE a.email = LOWER(TRIM(auth.jwt() ->> 'email'))
+        AND a.is_active
+        AND a.farm_id IS NOT NULL
+      LIMIT 1),
+    (SELECT f.farm_id
+       FROM public.farms f
+      WHERE LOWER(TRIM(f.farmer_email)) = LOWER(TRIM(auth.jwt() ->> 'email'))
+      LIMIT 1),
+    (SELECT u.farm_id
+       FROM public.users u
+      WHERE u.auth_id = auth.uid()
+        AND u.farm_id IS NOT NULL
+      LIMIT 1)
+  );
+$$;
+
+GRANT EXECUTE ON FUNCTION public.current_farmer_farm_id() TO authenticated;
+
 ALTER TABLE public.farm_profile_change_requests ENABLE ROW LEVEL SECURITY;
 
 DROP POLICY IF EXISTS farm_change_req_select ON public.farm_profile_change_requests;
@@ -36,18 +66,15 @@ CREATE POLICY farm_change_req_select ON public.farm_profile_change_requests
   FOR SELECT TO authenticated
   USING (
     public.current_app_role() = 'admin'
-    OR farm_id IN (SELECT u.farm_id FROM public.users u WHERE u.auth_id = auth.uid() AND u.farm_id IS NOT NULL)
+    OR farm_id = public.current_farmer_farm_id()
   );
 
 DROP POLICY IF EXISTS farm_change_req_insert_farmer ON public.farm_profile_change_requests;
 CREATE POLICY farm_change_req_insert_farmer ON public.farm_profile_change_requests
   FOR INSERT TO authenticated
   WITH CHECK (
-    public.current_app_role() IN ('farmer', 'admin')
-    AND (
-      public.current_app_role() = 'admin'
-      OR farm_id IN (SELECT u.farm_id FROM public.users u WHERE u.auth_id = auth.uid() AND u.farm_id IS NOT NULL)
-    )
+    public.current_app_role() = 'admin'
+    OR farm_id = public.current_farmer_farm_id()
   );
 
 DROP POLICY IF EXISTS farm_change_req_admin_update ON public.farm_profile_change_requests;
