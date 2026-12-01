@@ -8,6 +8,9 @@ import {
   CheckCircle as CheckCircle2,
   Flask,
   ClipboardText as ClipboardList,
+  PencilSimple as Edit2,
+  Phone,
+  Clock,
 } from '@phosphor-icons/react';
 import { useAuth } from '../../context/AuthContext';
 import { useRealtime } from '../../hooks/useRealtime';
@@ -15,11 +18,14 @@ import { getFarms } from '../../services/farms';
 import { getReports } from '../../services/reports';
 import { getOutbreaks, parseDiffDiagFromNotes } from '../../services/outbreaks';
 import { getComplianceLogs } from '../../services/compliance';
+import { getFarmChangeRequests, getChangeDiffItems } from '../../services/farmChangeRequests';
 import { getFarmExposure } from '../../utils/geo';
+import Button from '../../components/shared/Button';
 import Card from '../../components/shared/Card';
 import Modal from '../../components/shared/Modal';
 import LoadingSpinner from '../../components/shared/LoadingSpinner';
 import ReportForm from '../../components/reports/ReportForm';
+import ProfileChangeRequestModal from '../../components/farmer/ProfileChangeRequestModal';
 import styles from './FarmerPortal.module.css';
 
 export default function FarmerPortal() {
@@ -30,15 +36,18 @@ export default function FarmerPortal() {
   const [reports, setReports]           = useState([]);
   const [outbreaks, setOutbreaks]       = useState([]);
   const [complianceLogs, setComplianceLogs] = useState([]);
+  const [changeRequests, setChangeRequests] = useState([]);
   const [loading, setLoading]           = useState(true);
   const [reportModalOpen, setReportModalOpen] = useState(false);
+  const [changeModalOpen, setChangeModalOpen] = useState(false);
 
   const loadPortalData = useCallback(async () => {
-    const [fRes, rRes, oRes, cRes] = await Promise.all([
+    const [fRes, rRes, oRes, cRes, crRes] = await Promise.all([
       getFarms(),
       getReports(),
       getOutbreaks(),
       getComplianceLogs(),
+      userFarmId ? getFarmChangeRequests({ farmId: userFarmId }) : Promise.resolve({ data: [] }),
     ]);
 
     // Data privacy: a registered farmer only ever sees their own linked holding.
@@ -50,6 +59,7 @@ export default function FarmerPortal() {
     setReports(rRes.data ?? []);
     setOutbreaks(oRes.data ?? []);
     setComplianceLogs(cRes.data ?? []);
+    setChangeRequests(crRes.data ?? []);
 
     setSelectedFarmId((prev) => {
       if (prev && farmList.some((f) => f.farm_id === prev)) return prev;
@@ -69,6 +79,7 @@ export default function FarmerPortal() {
   useRealtime('outbreak_alerts', () => loadPortalData());
   useRealtime('farms',           () => loadPortalData());
   useRealtime('pest_compliance_logs', () => loadPortalData());
+  useRealtime('farm_profile_change_requests', () => loadPortalData());
 
   // Auto-refresh when farmer switches back to the tab/window, plus periodic poll safety net
   useEffect(() => {
@@ -325,7 +336,17 @@ export default function FarmerPortal() {
       ) : (
         <div className={styles.topGrid}>
           <Card>
-            <Card.Header title="My Farm Profile" />
+            <Card.Header title="My Farm Profile">
+              <Button
+                id="farmer-request-update-btn"
+                variant="secondary"
+                size="sm"
+                onClick={() => setChangeModalOpen(true)}
+              >
+                <Edit2 size={14} weight="duotone" />
+                Request Update
+              </Button>
+            </Card.Header>
             <Card.Body>
               <div className={styles.dossierGrid}>
                 <div className={styles.dossierItem}>
@@ -347,7 +368,57 @@ export default function FarmerPortal() {
                   <span className={styles.dossierLabel}>Registered Head Count</span>
                   <span className={styles.dossierValue}>{selectedFarm.head_count ?? 0} heads</span>
                 </div>
+                <div className={styles.dossierItem} style={{ gridColumn: '1 / -1' }}>
+                  <span className={styles.dossierLabel}>Registered Mobile (SMS Alerts)</span>
+                  <span className={styles.dossierValue}>
+                    <Phone size={13} style={{ display: 'inline', marginRight: 4, color: 'var(--color-brand)' }} />
+                    {selectedFarm.contact_number || 'Not registered — click Request Update to add'}
+                  </span>
+                </div>
               </div>
+
+              {changeRequests.length > 0 && (
+                <div className={styles.changeReqListBox}>
+                  <div className={styles.changeReqHeader}>
+                    <Clock size={14} weight="duotone" />
+                    <span>Profile Change Requests ({changeRequests.length})</span>
+                  </div>
+                  <ul className={styles.changeReqList}>
+                    {changeRequests.slice(0, 3).map((req) => {
+                      const diffs = getChangeDiffItems(req.requested_changes, req.previous_values);
+                      const statusCls =
+                        req.status === 'Approved'
+                          ? styles.bioCompliant
+                          : req.status === 'Rejected'
+                          ? styles.bioNonCompliant
+                          : styles.bioPending;
+                      return (
+                        <li key={req.request_id} className={styles.changeReqItem}>
+                          <div className={styles.changeReqTop}>
+                            <span className={`${styles.changeReqBadge} ${statusCls}`}>
+                              {req.status}
+                            </span>
+                            <span className={styles.changeReqDate}>
+                              {new Date(req.created_at).toLocaleDateString('en-PH', {
+                                month: 'short',
+                                day: 'numeric',
+                                year: 'numeric',
+                              })}
+                            </span>
+                          </div>
+                          <p className={styles.changeReqDiff}>
+                            {diffs.map((d) => `${d.label}: ${d.from} -> ${d.to}`).join(' | ')}
+                          </p>
+                          <p className={styles.changeReqReason}>Reason: {req.reason}</p>
+                          {req.admin_notes && (
+                            <p className={styles.changeReqAdminNote}>CVO Note: {req.admin_notes}</p>
+                          )}
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </div>
+              )}
             </Card.Body>
           </Card>
 
@@ -536,6 +607,19 @@ export default function FarmerPortal() {
           onCancel={() => setReportModalOpen(false)}
         />
       </Modal>
+      {/* ── Profile Change Request Modal ────────────────────────────────── */}
+      {changeModalOpen && selectedFarm && (
+        <ProfileChangeRequestModal
+          isOpen={changeModalOpen}
+          onClose={() => setChangeModalOpen(false)}
+          farm={selectedFarm}
+          hasActiveIncident={hasActiveFarmIncident}
+          onSubmitted={() => {
+            setChangeModalOpen(false);
+            loadPortalData();
+          }}
+        />
+      )}
     </div>
   );
 }

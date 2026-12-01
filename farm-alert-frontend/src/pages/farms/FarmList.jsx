@@ -13,8 +13,19 @@ import {
   ArrowsClockwise as RefreshCw,
   DownloadSimple as Download,
   BookOpenText as BookOpen,
+  Clock,
+  CheckCircle as CheckCircle2,
+  X,
 } from '@phosphor-icons/react';
 import { getFarms, getBarangays, getLivestockTypes } from '../../services/farms';
+import {
+  getFarmChangeRequests,
+  approveFarmChangeRequest,
+  rejectFarmChangeRequest,
+  getChangeDiffItems,
+} from '../../services/farmChangeRequests';
+import { useAuth } from '../../context/AuthContext';
+import { useRealtime } from '../../hooks/useRealtime';
 import { supabase } from '../../lib/supabase';
 import Button from '../../components/shared/Button';
 import Card from '../../components/shared/Card';
@@ -146,6 +157,8 @@ function EmptyState({ hasFilters, onClear }) {
 // ---------------------------------------------------------------------------
 export default function FarmList() {
   const navigate = useNavigate();
+  const { userRole, profile } = useAuth();
+  const isAdmin = userRole === 'admin';
 
   // Data state
   const [farms, setFarms] = useState([]);
@@ -154,6 +167,12 @@ export default function FarmList() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [isExporting, setIsExporting] = useState(false);
+
+  // Admin-only Farmer Profile Change Requests state
+  const [pendingRequests, setPendingRequests] = useState([]);
+  const [reviewNotes, setReviewNotes] = useState({});
+  const [processingReqId, setProcessingReqId] = useState(null);
+  const [reqFeedback, setReqFeedback] = useState(null);
 
   // Dossier modal state
   const [dossierFarmId, setDossierFarmId] = useState(null);
@@ -210,6 +229,70 @@ export default function FarmList() {
     const timer = setTimeout(loadFarms, 300);
     return () => clearTimeout(timer);
   }, [loadFarms]);
+
+  const loadPendingRequests = useCallback(async () => {
+    if (!isAdmin) return;
+    const { data } = await getFarmChangeRequests({ status: 'Pending' });
+    setPendingRequests(data ?? []);
+  }, [isAdmin]);
+
+  useEffect(() => {
+    let active = true;
+    if (!isAdmin) return () => { active = false; };
+    getFarmChangeRequests({ status: 'Pending' }).then(({ data }) => {
+      if (active) setPendingRequests(data ?? []);
+    });
+    return () => { active = false; };
+  }, [isAdmin]);
+
+  useRealtime('farm_profile_change_requests', () => {
+    if (isAdmin) loadPendingRequests();
+  });
+
+  async function handleApproveRequest(req) {
+    setProcessingReqId(req.request_id);
+    setReqFeedback(null);
+    const { error: appErr } = await approveFarmChangeRequest({
+      request: req,
+      adminUserId: profile?.user_id,
+      adminNotes: reviewNotes[req.request_id] || '',
+    });
+    setProcessingReqId(null);
+
+    if (appErr) {
+      setReqFeedback({ type: 'error', msg: appErr.message || 'Failed to approve request.' });
+      return;
+    }
+
+    setReqFeedback({
+      type: 'success',
+      msg: `Approved profile changes for ${req.farms?.farm_name || 'farm'} and updated Audit Logs.`,
+    });
+    loadPendingRequests();
+    loadFarms();
+  }
+
+  async function handleRejectRequest(req) {
+    setProcessingReqId(req.request_id);
+    setReqFeedback(null);
+    const { error: rejErr } = await rejectFarmChangeRequest({
+      request: req,
+      adminUserId: profile?.user_id,
+      adminNotes: reviewNotes[req.request_id] || '',
+    });
+    setProcessingReqId(null);
+
+    if (rejErr) {
+      setReqFeedback({ type: 'error', msg: rejErr.message || 'Failed to reject request.' });
+      return;
+    }
+
+    setReqFeedback({
+      type: 'success',
+      msg: `Rejected profile change request for ${req.farms?.farm_name || 'farm'} and recorded in Audit Logs.`,
+    });
+    loadPendingRequests();
+  }
 
   // ---------------------------------------------------------------------------
   // Handlers
@@ -307,6 +390,102 @@ export default function FarmList() {
           </Button>
         </div>
       </header>
+
+      {/* ── Admin-Only Pending Farmer Profile Change Requests ─────────────── */}
+      {isAdmin && (pendingRequests.length > 0 || reqFeedback) && (
+        <Card className={styles.requestsCard}>
+          <Card.Header title={`Pending Farmer Profile Change Requests (${pendingRequests.length})`}>
+            <span className={styles.adminOnlyTag}>Admin Approval Required</span>
+          </Card.Header>
+          <Card.Body className={styles.requestsBody}>
+            {reqFeedback && (
+              <div
+                className={
+                  reqFeedback.type === 'error' ? styles.reqBannerError : styles.reqBannerSuccess
+                }
+              >
+                {reqFeedback.type === 'error' ? <AlertCircle size={15} /> : <CheckCircle2 size={15} />}
+                <span>{reqFeedback.msg}</span>
+              </div>
+            )}
+
+            <div className={styles.reqList}>
+              {pendingRequests.map((req) => {
+                const diffs = getChangeDiffItems(req.requested_changes, req.previous_values);
+                const isBusy = processingReqId === req.request_id;
+                return (
+                  <div key={req.request_id} className={styles.reqItem}>
+                    <div className={styles.reqTop}>
+                      <div>
+                        <strong className={styles.reqFarmName}>
+                          {req.farms?.farm_name || 'Farm Holding'}
+                        </strong>
+                        <span className={styles.reqMeta}>
+                          {' '}· Brgy. {req.farms?.barangays?.barangay_name || 'Unknown'} · Requested by{' '}
+                          {req.requested_by_email || 'Farmer'} on{' '}
+                          {new Date(req.created_at).toLocaleDateString('en-PH', {
+                            month: 'short',
+                            day: 'numeric',
+                            year: 'numeric',
+                          })}
+                        </span>
+                      </div>
+                      <span className={styles.reqStatusPill}>
+                        <Clock size={12} /> Pending
+                      </span>
+                    </div>
+
+                    <div className={styles.reqDiffGrid}>
+                      {diffs.map((d) => (
+                        <div key={d.key} className={styles.reqDiffPill}>
+                          <span className={styles.reqDiffLabel}>{d.label}:</span>{' '}
+                          <span className={styles.reqDiffOld}>{d.from}</span>{' '}
+                          <span>-&gt;</span>{' '}
+                          <strong className={styles.reqDiffNew}>{d.to}</strong>
+                        </div>
+                      ))}
+                    </div>
+
+                    <p className={styles.reqReason}>
+                      <strong>Farmer Reason:</strong> {req.reason}
+                    </p>
+
+                    <div className={styles.reqActionsRow}>
+                      <input
+                        type="text"
+                        className={styles.reqNoteInput}
+                        placeholder="Optional CVO verification note or rejection reason..."
+                        value={reviewNotes[req.request_id] || ''}
+                        onChange={(e) =>
+                          setReviewNotes((prev) => ({ ...prev, [req.request_id]: e.target.value }))
+                        }
+                        disabled={isBusy}
+                      />
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        disabled={isBusy}
+                        onClick={() => handleRejectRequest(req)}
+                      >
+                        <X size={14} /> Reject
+                      </Button>
+                      <Button
+                        variant="primary"
+                        size="sm"
+                        loading={isBusy}
+                        disabled={isBusy}
+                        onClick={() => handleApproveRequest(req)}
+                      >
+                        <CheckCircle2 size={14} /> Approve &amp; Apply
+                      </Button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </Card.Body>
+        </Card>
+      )}
 
       {/* ── Filters Bar ─────────────────────────────────────────────────── */}
       <Card className={styles.filtersCard}>

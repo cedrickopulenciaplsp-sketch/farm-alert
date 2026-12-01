@@ -23,6 +23,7 @@ const TABLE_COLORS = {
   barangays:            { bg: 'hsla(185,65%,42%,0.12)', color: 'hsl(185,70%,32%)' },
   diseases:             { bg: 'hsla(330,70%,50%,0.1)',  color: 'hsl(330,65%,42%)' },
   system_settings:      { bg: 'hsla(45,90%,50%,0.1)',   color: 'hsl(38,80%,35%)'  },
+  farm_profile_change_requests: { bg: 'hsla(38,92%,50%,0.12)', color: 'hsl(32,85%,34%)' },
   system:               { bg: 'hsla(210,20%,50%,0.12)', color: 'hsl(210,18%,42%)' },
 };
 

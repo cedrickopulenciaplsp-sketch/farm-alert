@@ -422,3 +422,81 @@
   background: rgba(239, 68, 68, 0.14);
   border-color: rgba(248, 113, 113, 0.45);
 }
+
+/* ── Profile Change Request History ─────────────────────────── */
+.changeReqListBox {
+  margin-top: 1rem;
+  padding-top: 0.85rem;
+  border-top: 1px solid var(--color-border);
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+
+.changeReqHeader {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--color-text-secondary);
+}
+
+.changeReqList {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.changeReqItem {
+  padding: 0.6rem 0.75rem;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--color-border);
+  background: var(--color-overlay);
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.changeReqTop {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.changeReqBadge {
+  padding: 0.12rem 0.55rem;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.changeReqDate {
+  font-size: 11px;
+  color: var(--color-text-muted);
+}
+
+.changeReqDiff {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--color-text-primary);
+}
+
+.changeReqReason {
+  margin: 0;
+  font-size: 11px;
+  color: var(--color-text-secondary);
+}
+
+.changeReqAdminNote {
+  margin: 0;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--color-brand);
+}
