@@ -7,6 +7,9 @@ import {
   WarningCircle as AlertCircle,
   ShieldCheck,
   Info,
+  Key,
+  Eye,
+  EyeSlash,
 } from '@phosphor-icons/react';
 import Card from '../../components/shared/Card';
 import Button from '../../components/shared/Button';
@@ -17,6 +20,8 @@ import {
   getSmsMetrics,
   isValidPhNumber,
   normalizePhNumber,
+  getSmsGatewayConfig,
+  saveSmsGatewayConfig,
 } from '../../services/sms';
 import { writeAuditLog } from '../../services/admin';
 import { useAuth } from '../../context/AuthContext';
@@ -50,14 +55,37 @@ export default function SmsGateway() {
   const [sendError, setSendError] = useState('');
   const [dispatchLog, setDispatchLog] = useState([]);
 
+  // Admin-only Infobip configuration state (stored in Supabase sms_gateway_config)
+  const [cfgBaseUrl, setCfgBaseUrl] = useState('');
+  const [cfgApiKey, setCfgApiKey] = useState('');
+  const [cfgSenderId, setCfgSenderId] = useState('ServiceSMS');
+  const [cfgHasKey, setCfgHasKey] = useState(false);
+  const [cfgKeyLast4, setCfgKeyLast4] = useState('');
+  const [cfgTableMissing, setCfgTableMissing] = useState(false);
+  const [showApiKey, setShowApiKey] = useState(false);
+  const [savingCfg, setSavingCfg] = useState(false);
+  const [cfgFeedback, setCfgFeedback] = useState(null);
+
   const fetchAccount = useCallback(async () => {
     setLoadingAccount(true);
     setAccountErr('');
-    const { data, error } = await getSmsAccountStatus();
-    if (error) {
-      setAccountErr(error);
+    const [accRes, cfgRes] = await Promise.all([
+      getSmsAccountStatus(),
+      getSmsGatewayConfig(),
+    ]);
+    if (accRes.error) {
+      setAccountErr(accRes.error);
     } else {
-      setAccountInfo(data);
+      setAccountInfo(accRes.data);
+    }
+    if (cfgRes.tableMissing) {
+      setCfgTableMissing(true);
+    } else if (cfgRes.data) {
+      setCfgTableMissing(false);
+      setCfgBaseUrl(cfgRes.data.base_url || '');
+      setCfgSenderId(cfgRes.data.sender_id || 'ServiceSMS');
+      setCfgHasKey(Boolean(cfgRes.data.has_api_key));
+      setCfgKeyLast4(cfgRes.data.key_last4 || '');
     }
     setLoadingAccount(false);
   }, []);
@@ -65,12 +93,24 @@ export default function SmsGateway() {
   useEffect(() => {
     let active = true;
     async function init() {
-      const { data, error } = await getSmsAccountStatus();
+      const [accRes, cfgRes] = await Promise.all([
+        getSmsAccountStatus(),
+        getSmsGatewayConfig(),
+      ]);
       if (!active) return;
-      if (error) {
-        setAccountErr(error);
+      if (accRes.error) {
+        setAccountErr(accRes.error);
       } else {
-        setAccountInfo(data);
+        setAccountInfo(accRes.data);
+      }
+      if (cfgRes.tableMissing) {
+        setCfgTableMissing(true);
+      } else if (cfgRes.data) {
+        setCfgTableMissing(false);
+        setCfgBaseUrl(cfgRes.data.base_url || '');
+        setCfgSenderId(cfgRes.data.sender_id || 'ServiceSMS');
+        setCfgHasKey(Boolean(cfgRes.data.has_api_key));
+        setCfgKeyLast4(cfgRes.data.key_last4 || '');
       }
       setLoadingAccount(false);
     }
@@ -151,6 +191,35 @@ export default function SmsGateway() {
     setSending(false);
   }
 
+  async function handleSaveConfig(e) {
+    e.preventDefault();
+    setCfgFeedback(null);
+    setSavingCfg(true);
+
+    const { error } = await saveSmsGatewayConfig({
+      baseUrl: cfgBaseUrl,
+      apiKey: cfgApiKey,
+      senderId: cfgSenderId,
+      userId: profile?.user_id ?? null,
+    });
+
+    setSavingCfg(false);
+    if (error) {
+      setCfgFeedback({
+        type: 'error',
+        msg: error.message || 'Failed to save Infobip credentials.',
+      });
+      return;
+    }
+
+    setCfgApiKey('');
+    setCfgFeedback({
+      type: 'success',
+      msg: 'Infobip credentials saved securely in Supabase and activated.',
+    });
+    await fetchAccount();
+  }
+
   const isPending = accountInfo?.status === 'Pending';
   const isActive = accountInfo?.status === 'Active';
 
@@ -180,12 +249,12 @@ export default function SmsGateway() {
         </Button>
       </header>
 
-      {/* Account Error Notice if serverless endpoint is unreachable */}
-      {accountErr && (
+      {/* Account Error or Setup Notice */}
+      {(accountErr || accountInfo?.notice) && (
         <div className={styles.noticeBanner}>
           <Info size={16} style={{ flexShrink: 0, marginTop: 2 }} />
           <div>
-            <strong>Gateway Proxy Notice:</strong> {accountErr}
+            <strong>Gateway Status Notice:</strong> {accountErr || accountInfo?.notice}
           </div>
         </div>
       )}
@@ -367,6 +436,97 @@ export default function SmsGateway() {
                     </li>
                   ))}
                 </ul>
+              )}
+            </Card.Body>
+          </Card>
+
+          <Card>
+            <Card.Header title="Infobip Gateway Configuration (Admin Only)" />
+            <Card.Body>
+              {cfgTableMissing ? (
+                <p className={styles.emptyLog}>
+                  Run migration <code>043_sms_gateway_config.sql</code> in Supabase SQL Editor first to enable secure in-app credential storage.
+                </p>
+              ) : (
+                <form onSubmit={handleSaveConfig} className={styles.form}>
+                  <div className={styles.fieldGroup}>
+                    <label htmlFor="infobip-base-url" className={styles.label}>
+                      API Base URL
+                    </label>
+                    <input
+                      id="infobip-base-url"
+                      type="text"
+                      className={styles.input}
+                      placeholder="xxxxxx.api.infobip.com"
+                      value={cfgBaseUrl}
+                      onChange={(e) => setCfgBaseUrl(e.target.value)}
+                      disabled={savingCfg}
+                    />
+                  </div>
+
+                  <div className={styles.fieldGroup}>
+                    <label htmlFor="infobip-api-key" className={styles.label}>
+                      API Key {cfgHasKey ? `(Saved ending in ****${cfgKeyLast4})` : ''}
+                    </label>
+                    <div className={styles.secretInputRow}>
+                      <input
+                        id="infobip-api-key"
+                        type={showApiKey ? 'text' : 'password'}
+                        className={styles.input}
+                        placeholder={cfgHasKey ? 'Leave blank to keep existing key, or paste new key' : 'Paste your Infobip API key'}
+                        value={cfgApiKey}
+                        onChange={(e) => setCfgApiKey(e.target.value)}
+                        autoComplete="off"
+                        disabled={savingCfg}
+                      />
+                      <button
+                        type="button"
+                        className={styles.eyeBtn}
+                        onClick={() => setShowApiKey((v) => !v)}
+                        aria-label={showApiKey ? 'Hide API key' : 'Show API key'}
+                      >
+                        {showApiKey ? <EyeSlash size={16} /> : <Eye size={16} />}
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className={styles.fieldGroup}>
+                    <label htmlFor="infobip-sender" className={styles.label}>
+                      Trial Sender ID
+                    </label>
+                    <input
+                      id="infobip-sender"
+                      type="text"
+                      className={styles.input}
+                      placeholder="ServiceSMS"
+                      value={cfgSenderId}
+                      onChange={(e) => setCfgSenderId(e.target.value)}
+                      disabled={savingCfg}
+                    />
+                    <span className={styles.fieldHint}>
+                      Default Infobip trial sender is ServiceSMS (or InfoSMS). Credentials are stored in Supabase with Admin-only RLS.
+                    </span>
+                  </div>
+
+                  {cfgFeedback && (
+                    <div className={cfgFeedback.type === 'error' ? styles.errorBox : styles.successBox}>
+                      {cfgFeedback.type === 'error' ? <AlertCircle size={15} /> : <CheckCircle2 size={15} />}
+                      <span>{cfgFeedback.msg}</span>
+                    </div>
+                  )}
+
+                  <Button
+                    id="save-infobip-cfg-btn"
+                    type="submit"
+                    variant="secondary"
+                    size="sm"
+                    loading={savingCfg}
+                    disabled={savingCfg}
+                  >
+                    <Key size={14} />
+                    {savingCfg ? 'Saving...' : 'Save Infobip Credentials'}
+                  </Button>
+                </form>
               )}
             </Card.Body>
           </Card>

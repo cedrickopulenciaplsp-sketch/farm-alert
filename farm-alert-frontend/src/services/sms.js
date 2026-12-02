@@ -1,11 +1,20 @@
 /**
- * sms.js — Client service for FarmAlert SMS Emergency Broadcasts & Semaphore Diagnostics.
- * Communicates exclusively through the Vercel Serverless Proxy (/api/send-sms)
- * so API keys stay server-side and browser CORS constraints are avoided.
+ * sms.js — Client service for FarmAlert SMS Emergency Broadcasts & Infobip Gateway.
+ * Communicates through the Vercel Serverless Proxy (/api/send-sms) using the
+ * authenticated Admin session token while storing credentials securely in Supabase.
  */
+
+import { supabase } from '../lib/supabase';
+import { writeAuditLog } from './admin';
 
 export const MAX_SINGLE_SMS_CHARS = 160;
 export const MULTI_PART_SMS_CHARS = 153;
+
+async function getAuthHeaders() {
+  const { data } = await supabase.auth.getSession();
+  const token = data?.session?.access_token;
+  return token ? { Authorization: `Bearer ${token}` } : {};
+}
 
 /**
  * Normalize Philippine mobile numbers into 11-digit 09XXXXXXXXX format.
@@ -91,9 +100,13 @@ export function buildBufferZoneSms({
  */
 export async function getSmsAccountStatus() {
   try {
+    const authHeaders = await getAuthHeaders();
     const res = await fetch('/api/send-sms?action=account', {
       method: 'GET',
-      headers: { Accept: 'application/json' },
+      headers: {
+        Accept: 'application/json',
+        ...authHeaders,
+      },
     });
 
     const contentType = res.headers.get('content-type') || '';
@@ -130,9 +143,13 @@ export async function sendSmsAlert({ number, message, sendername }) {
   }
 
   try {
+    const authHeaders = await getAuthHeaders();
     const res = await fetch('/api/send-sms', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: {
+        'Content-Type': 'application/json',
+        ...authHeaders,
+      },
       body: JSON.stringify({
         number: cleanNumber,
         message: cleanMessage,
@@ -165,4 +182,101 @@ export async function sendSmsAlert({ number, message, sendername }) {
   } catch (err) {
     return { data: null, error: err.message || 'Network error sending SMS.' };
   }
+}
+
+/**
+ * Load masked Infobip gateway configuration (Admin-only RLS).
+ */
+export async function getSmsGatewayConfig() {
+  const { data, error } = await supabase
+    .from('sms_gateway_config')
+    .select('id, provider, base_url, api_key, sender_id, updated_at')
+    .eq('id', 1)
+    .maybeSingle();
+
+  if (error) {
+    const msg = `${error.message || ''} ${error.details || ''}`.toLowerCase();
+    if (error.code === '42P01' || msg.includes('sms_gateway_config')) {
+      return { data: null, error: null, tableMissing: true };
+    }
+    return { data: null, error, tableMissing: false };
+  }
+
+  if (!data) {
+    return {
+      data: { base_url: '', sender_id: 'ServiceSMS', has_api_key: false, key_last4: '', updated_at: null },
+      error: null,
+      tableMissing: false,
+    };
+  }
+
+  const rawKey = String(data.api_key || '').trim();
+  return {
+    data: {
+      base_url: data.base_url || '',
+      sender_id: data.sender_id || 'ServiceSMS',
+      has_api_key: rawKey.length > 0,
+      key_last4: rawKey.length >= 4 ? rawKey.slice(-4) : '',
+      updated_at: data.updated_at,
+    },
+    error: null,
+    tableMissing: false,
+  };
+}
+
+/**
+ * Save Infobip gateway configuration to Supabase (Admin-only) and record audit log.
+ */
+export async function saveSmsGatewayConfig({ baseUrl, apiKey, senderId, userId }) {
+  const cleanBase = String(baseUrl || '')
+    .trim()
+    .replace(/^https?:\/\//i, '')
+    .replace(/\/+$/, '');
+  const cleanKey = String(apiKey || '').trim();
+  const cleanSender = String(senderId || 'ServiceSMS').trim() || 'ServiceSMS';
+
+  if (!cleanBase) {
+    return { error: { message: 'Infobip API Base URL is required (e.g. xxxxxx.api.infobip.com).' } };
+  }
+
+  const payload = {
+    id: 1,
+    provider: 'infobip',
+    base_url: cleanBase,
+    sender_id: cleanSender,
+    updated_by: userId ?? null,
+    updated_at: new Date().toISOString(),
+  };
+
+  if (cleanKey) {
+    payload.api_key = cleanKey;
+  } else {
+    const existing = await getSmsGatewayConfig();
+    if (!existing.data?.has_api_key) {
+      return { error: { message: 'Infobip API Key is required for initial setup.' } };
+    }
+  }
+
+  const { error } = cleanKey
+    ? await supabase.from('sms_gateway_config').upsert(payload, { onConflict: 'id' })
+    : await supabase
+        .from('sms_gateway_config')
+        .update({
+          base_url: cleanBase,
+          sender_id: cleanSender,
+          updated_by: userId ?? null,
+          updated_at: payload.updated_at,
+        })
+        .eq('id', 1);
+
+  if (error) return { error };
+
+  await writeAuditLog({
+    userId: userId ?? null,
+    action: `Updated Infobip SMS Gateway configuration (Host: ${cleanBase}, Sender: ${cleanSender})`,
+    targetTable: 'sms_gateway_config',
+    targetId: '1',
+  });
+
+  return { error: null };
 }

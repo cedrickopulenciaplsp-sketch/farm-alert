@@ -2,16 +2,10 @@
 /**
  * Vercel Serverless Function: /api/send-sms
  * Proxies SMS dispatches and account status checks to Infobip SMS API.
- * Keeps INFOBIP_API_KEY and INFOBIP_BASE_URL server-side and bypasses browser CORS restrictions.
+ * Reads Infobip credentials from Vercel env vars OR Admin-only Supabase
+ * `sms_gateway_config` table (using the caller's verified Admin JWT).
+ * Zero API keys are stored in source control.
  */
-
-const INFOBIP_BASE_URL = (process.env.INFOBIP_BASE_URL || 'pdz62l.api.infobip.com')
-  .replace(/^https?:\/\//i, '')
-  .replace(/\/+$/, '');
-const INFOBIP_API_KEY =
-  process.env.INFOBIP_API_KEY ||
-  '8c3ebb05bf02fc70f6d18ac8f22f4cce-4d6a1450-85c4-463c-89da-bb86fd758353';
-const INFOBIP_SENDER = process.env.INFOBIP_SENDER || 'ServiceSMS';
 
 function normalizePhNumber(raw) {
   if (!raw || typeof raw !== 'string') return '';
@@ -33,21 +27,158 @@ function sanitizeGsmText(text) {
   return text.replace(/[\u{10000}-\u{10FFFF}]/gu, '').trim();
 }
 
-export default async function handler(req, res) {
-  const hostPrefix = INFOBIP_BASE_URL.split('.')[0] || 'infobip';
+function cleanHost(rawHost) {
+  return String(rawHost || '')
+    .trim()
+    .replace(/^https?:\/\//i, '')
+    .replace(/\/+$/, '');
+}
 
+/**
+ * Resolve Infobip credentials from Vercel env vars first, then fall back to
+ * the Admin-only `sms_gateway_config` table in Supabase using the caller's JWT.
+ */
+async function resolveInfobipConfig(req) {
+  const envKey = String(process.env.INFOBIP_API_KEY || '').trim();
+  const envBase = cleanHost(process.env.INFOBIP_BASE_URL || '');
+  const envSender = String(process.env.INFOBIP_SENDER || 'ServiceSMS').trim();
+
+  if (envKey && envBase) {
+    return { apiKey: envKey, baseUrl: envBase, sender: envSender, configError: null };
+  }
+
+  const supabaseUrl = cleanHost(
+    process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL || ''
+  );
+  const supabaseAnonKey = String(
+    process.env.SUPABASE_ANON_KEY || process.env.VITE_SUPABASE_ANON_KEY || ''
+  ).trim();
+
+  const authHeader = String(req.headers.authorization || '').trim();
+  if (!supabaseUrl || !supabaseAnonKey) {
+    return {
+      apiKey: '',
+      baseUrl: '',
+      sender: 'ServiceSMS',
+      configError: 'Missing Supabase runtime configuration on Vercel.',
+    };
+  }
+
+  if (!authHeader.toLowerCase().startsWith('bearer ')) {
+    return {
+      apiKey: '',
+      baseUrl: '',
+      sender: 'ServiceSMS',
+      configError: 'Admin authentication required to load SMS gateway configuration.',
+    };
+  }
+
+  try {
+    const cfgRes = await fetch(
+      `https://${supabaseUrl}/rest/v1/sms_gateway_config?id=eq.1&select=base_url,api_key,sender_id`,
+      {
+        method: 'GET',
+        headers: {
+          apikey: supabaseAnonKey,
+          Authorization: authHeader,
+          Accept: 'application/json',
+        },
+      }
+    );
+
+    if (!cfgRes.ok) {
+      const errBody = await cfgRes.text();
+      if (cfgRes.status === 404 || /sms_gateway_config/i.test(errBody)) {
+        return {
+          apiKey: '',
+          baseUrl: '',
+          sender: 'ServiceSMS',
+          needsMigration: true,
+          configError:
+            'Database migration 043_sms_gateway_config.sql has not been applied in Supabase yet.',
+        };
+      }
+      return {
+        apiKey: '',
+        baseUrl: '',
+        sender: 'ServiceSMS',
+        configError: 'Unable to read SMS gateway config from Supabase.',
+      };
+    }
+
+    const rows = await cfgRes.json();
+    const row = Array.isArray(rows) ? rows[0] : null;
+    if (!row || !row.api_key || !row.base_url) {
+      return {
+        apiKey: '',
+        baseUrl: '',
+        sender: 'ServiceSMS',
+        needsConfig: true,
+        configError: null,
+      };
+    }
+
+    return {
+      apiKey: String(row.api_key).trim(),
+      baseUrl: cleanHost(row.base_url),
+      sender: String(row.sender_id || 'ServiceSMS').trim() || 'ServiceSMS',
+      configError: null,
+    };
+  } catch (err) {
+    return {
+      apiKey: '',
+      baseUrl: '',
+      sender: 'ServiceSMS',
+      configError: err.message || 'Failed to load Infobip credentials.',
+    };
+  }
+}
+
+export default async function handler(req, res) {
   if (req.method === 'OPTIONS') {
     res.status(200).end();
     return;
   }
 
+  const cfg = await resolveInfobipConfig(req);
+
   // ── GET: Infobip Account / Balance Check ──────────────────────────────────
   if (req.method === 'GET') {
+    if (cfg.configError) {
+      return res.status(200).json({
+        ok: true,
+        account: {
+          account_id: 'setup',
+          account_name: 'Infobip Setup Required',
+          status: 'Pending',
+          credit_balance: 'Not Configured',
+          needsMigration: Boolean(cfg.needsMigration),
+          notice: cfg.configError,
+        },
+      });
+    }
+
+    if (!cfg.apiKey || !cfg.baseUrl) {
+      return res.status(200).json({
+        ok: true,
+        account: {
+          account_id: 'unconfigured',
+          account_name: 'Infobip Not Configured',
+          status: 'Pending',
+          credit_balance: 'Not Configured',
+          needsConfig: true,
+          notice: 'Save your Infobip API Key and Base URL below to activate live SMS.',
+        },
+      });
+    }
+
+    const hostPrefix = cfg.baseUrl.split('.')[0] || 'infobip';
+
     try {
-      const response = await fetch(`https://${INFOBIP_BASE_URL}/account/1/balance`, {
+      const response = await fetch(`https://${cfg.baseUrl}/account/1/balance`, {
         method: 'GET',
         headers: {
-          Authorization: `App ${INFOBIP_API_KEY}`,
+          Authorization: `App ${cfg.apiKey}`,
           Accept: 'application/json',
         },
       });
@@ -65,7 +196,7 @@ export default async function handler(req, res) {
           ok: false,
           error:
             data?.requestError?.serviceException?.text ||
-            'Invalid or expired Infobip API key.',
+            'Invalid or revoked Infobip API key. Update your key in SMS Gateway settings.',
         });
       }
 
@@ -149,13 +280,27 @@ export default async function handler(req, res) {
         });
       }
 
-      const msisdn = toInfobipMsisdn(cleanNumber);
-      const sender = body.sendername ? String(body.sendername) : INFOBIP_SENDER;
+      if (!cfg.apiKey || !cfg.baseUrl) {
+        return res.status(200).json({
+          ok: true,
+          delivered: false,
+          simulated: true,
+          number: cleanNumber,
+          message: cleanMessage,
+          gatewayStatus: 'Not Configured / Simulated',
+          gatewayMessage:
+            cfg.configError ||
+            'Configure your Infobip API Key and Base URL in SMS Gateway settings to send live SMS.',
+        });
+      }
 
-      const response = await fetch(`https://${INFOBIP_BASE_URL}/sms/2/text/advanced`, {
+      const msisdn = toInfobipMsisdn(cleanNumber);
+      const sender = body.sendername ? String(body.sendername) : cfg.sender;
+
+      const response = await fetch(`https://${cfg.baseUrl}/sms/2/text/advanced`, {
         method: 'POST',
         headers: {
-          Authorization: `App ${INFOBIP_API_KEY}`,
+          Authorization: `App ${cfg.apiKey}`,
           'Content-Type': 'application/json',
           Accept: 'application/json',
         },
@@ -222,7 +367,6 @@ export default async function handler(req, res) {
         (typeof parsed === 'string' ? parsed : parsed?.message) ||
         rawText;
 
-      // Gracefully simulate on trial quota / credit hold so bulk UI does not fail
       const isPendingOrCredits =
         response.status === 402 ||
         response.status === 403 ||
