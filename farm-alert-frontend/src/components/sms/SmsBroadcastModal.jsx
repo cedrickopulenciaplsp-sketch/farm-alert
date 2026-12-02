@@ -242,15 +242,15 @@ export default function SmsBroadcastModal({
             <Phone size={18} weight="duotone" className={styles.gatewayIcon} />
             <div>
               <p className={styles.gatewayTitle}>
-                Semaphore SMS Gateway
-                {accountInfo?.account_name ? ` — ${accountInfo.account_name} (#${accountInfo.account_id})` : ''}
+                Infobip SMS Gateway
+                {accountInfo?.account_name ? ` — ${accountInfo.account_name} (${accountInfo.account_id})` : ''}
               </p>
               <p className={styles.gatewaySub}>
                 {checkingAccount
                   ? 'Checking gateway status and balance...'
                   : accountErr
                   ? accountErr
-                  : `Status: ${accountInfo?.status ?? 'Unknown'} | Available Balance: ${accountInfo?.credit_balance ?? 0} Credits`}
+                  : `Status: ${accountInfo?.status ?? 'Unknown'} | Quota: ${accountInfo?.credit_balance ?? 'Free Trial'}`}
               </p>
             </div>
           </div>
@@ -282,7 +282,7 @@ export default function SmsBroadcastModal({
               </p>
               {broadcastSummary.simulatedCount > 0 && (
                 <p className={styles.summaryNote}>
-                  Semaphore account #89950 is currently Pending Approval / 0 Credits. Once approved or topped up, dispatches deliver automatically to mobile devices.
+                  Numbers not verified in the Infobip Free Trial safelist are safely simulated. Verified safelisted numbers receive live SMS dispatches automatically.
                 </p>
               )}
             </div>

@@ -87,7 +87,7 @@ export function buildBufferZoneSms({
 }
 
 /**
- * Fetch Semaphore account status and remaining credit balance via serverless proxy.
+ * Fetch SMS gateway account status and remaining balance via serverless proxy.
  */
 export async function getSmsAccountStatus() {
   try {
@@ -106,7 +106,7 @@ export async function getSmsAccountStatus() {
 
     const payload = await res.json();
     if (!res.ok || !payload.ok) {
-      return { data: null, error: payload.error || 'Unable to verify Semaphore account.' };
+      return { data: null, error: payload.error || 'Unable to verify SMS gateway account.' };
     }
 
     return { data: payload.account, error: null };

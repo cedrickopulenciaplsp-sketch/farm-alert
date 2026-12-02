@@ -164,7 +164,7 @@ export default function SmsGateway() {
           <div>
             <h1 className={styles.pageTitle}>SMS Gateway & Emergency Dispatch</h1>
             <p className={styles.pageSubtitle}>
-              Semaphore PH telecommunications status, credit balance, and live SMS test console.
+              Infobip cloud telecommunications status, credit balance, and live SMS test console.
             </p>
           </div>
         </div>
@@ -193,13 +193,13 @@ export default function SmsGateway() {
       {/* Top Gateway Overview Cards */}
       <div className={styles.statsGrid}>
         <div className={styles.statCard}>
-          <span className={styles.statLabel}>Semaphore Account</span>
+          <span className={styles.statLabel}>Infobip Account</span>
           <p className={styles.statValue}>
             {loadingAccount
               ? 'Loading...'
               : accountInfo
-              ? `${accountInfo.account_name} (#${accountInfo.account_id})`
-              : 'FarmAlert (#89950)'}
+              ? `${accountInfo.account_name} (${accountInfo.account_id})`
+              : 'Infobip SMS Gateway'}
           </p>
           <span className={styles.statHint}>Authenticated via Vercel Serverless Proxy</span>
         </div>
@@ -217,15 +217,19 @@ export default function SmsGateway() {
           </div>
           <span className={styles.statHint}>
             {isPending
-              ? 'Top-up credits or contact support@semaphore.co to activate live telco routing.'
-              : 'Live SMS delivery enabled across PH networks.'}
+              ? 'Verify recipient number in Infobip trial settings or top up account balance.'
+              : 'Live SMS delivery enabled via Infobip cloud gateway.'}
           </span>
         </div>
 
         <div className={styles.statCard}>
-          <span className={styles.statLabel}>Available SMS Credits</span>
+          <span className={styles.statLabel}>Available SMS Quota</span>
           <p className={styles.statValue}>
-            {loadingAccount ? '...' : `${accountInfo?.credit_balance ?? 0} Credits`}
+            {loadingAccount
+              ? '...'
+              : typeof accountInfo?.credit_balance === 'number'
+              ? `${accountInfo.credit_balance} Credits`
+              : accountInfo?.credit_balance || 'Free Trial'}
           </p>
           <span className={styles.statHint}>1 Credit = 160 GSM-7 characters per recipient</span>
         </div>
@@ -334,7 +338,7 @@ export default function SmsGateway() {
             <Card.Body>
               {dispatchLog.length === 0 ? (
                 <p className={styles.emptyLog}>
-                  No test messages dispatched in this session. Use the test bench to verify Semaphore connectivity.
+                  No test messages dispatched in this session. Use the test bench to verify Infobip SMS connectivity.
                 </p>
               ) : (
                 <ul className={styles.logList}>
