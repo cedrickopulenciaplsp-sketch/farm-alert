@@ -1,0 +1,89 @@
+<mxfile host="app.diagrams.net" agent="FarmAlert">
+  <diagram id="system-architecture" name="System Architecture">
+    <mxGraphModel dx="408" dy="253" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1080" pageHeight="540" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="u_cvo" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;strokeWidth=1.2;fontSize=12;spacing=4;" value="&lt;b&gt;User (CVO)&lt;/b&gt;&lt;br&gt;&lt;font style=&quot;font-size:11px;&quot;&gt;Admin &amp;amp; Veterinary Staff&lt;/font&gt;" vertex="1">
+          <mxGeometry height="58" width="175" x="30" y="65" as="geometry" />
+        </mxCell>
+        <mxCell id="u_farmer" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;strokeWidth=1.2;fontSize=12;spacing=4;" value="&lt;b&gt;User (Farmer)&lt;/b&gt;&lt;br&gt;&lt;font style=&quot;font-size:11px;&quot;&gt;Swine &amp;amp; Poultry Raisers&lt;/font&gt;" vertex="1">
+          <mxGeometry height="58" width="175" x="30" y="155" as="geometry" />
+        </mxCell>
+        <mxCell id="app_box" parent="1" style="swimlane;whiteSpace=wrap;html=1;startSize=32;fillColor=#FFFFFF;strokeColor=#1F2937;strokeWidth=1.5;fontColor=#111827;fontSize=13;swimlaneFillColor=#FFFFFF;swimlaneLine=0;" value="&lt;b&gt;FarmAlert Application (Vercel)&lt;/b&gt;" vertex="1">
+          <mxGeometry height="335" width="390" x="255" y="30" as="geometry">
+            <mxRectangle height="32" width="260" x="255" y="30" as="alternateBounds" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="l_ui" parent="app_box" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#D5E8D4;strokeColor=#82B366;strokeWidth=1.2;fontColor=#111827;fontSize=12;spacing=4;" value="&lt;b&gt;UI Layer&lt;/b&gt;&lt;br&gt;&lt;font style=&quot;font-size:11px;&quot;&gt;React SPA (Dashboard, Disease Map, Portal, SMS Console)&lt;/font&gt;" vertex="1">
+          <mxGeometry height="58" width="340" x="25" y="42" as="geometry" />
+        </mxCell>
+        <mxCell id="l_proc" parent="app_box" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#D5E8D4;strokeColor=#82B366;strokeWidth=1.2;fontColor=#111827;fontSize=12;spacing=4;" value="&lt;b&gt;Processing Logic&lt;/b&gt;&lt;br&gt;&lt;font style=&quot;font-size:11px;&quot;&gt;RBAC Guard, 1km/7km Haversine GIS &amp;amp; GSM-7 Formatter&lt;/font&gt;" vertex="1">
+          <mxGeometry height="60" width="340" x="25" y="135" as="geometry" />
+        </mxCell>
+        <mxCell id="l_data" parent="app_box" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#D5E8D4;strokeColor=#82B366;strokeWidth=1.2;fontColor=#111827;fontSize=12;spacing=4;" value="&lt;b&gt;Data Access Handler&lt;/b&gt;&lt;br&gt;&lt;font style=&quot;font-size:11px;&quot;&gt;Supabase Client &amp;amp; Realtime&lt;/font&gt;" vertex="1">
+          <mxGeometry height="72" width="160" x="25" y="235" as="geometry" />
+        </mxCell>
+        <mxCell id="l_api" parent="app_box" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#D5E8D4;strokeColor=#82B366;strokeWidth=1.2;fontColor=#111827;fontSize=12;spacing=4;" value="&lt;b&gt;Serverless Function&lt;/b&gt;&lt;br&gt;&lt;font style=&quot;font-size:11px;&quot;&gt;/api/send-sms.js Proxy&lt;/font&gt;" vertex="1">
+          <mxGeometry height="72" width="160" x="205" y="235" as="geometry" />
+        </mxCell>
+        <mxCell id="e_l1" edge="1" parent="app_box" source="l_ui" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#1F2937;strokeWidth=1.5;startArrow=block;startFill=1;endArrow=block;endFill=1;" target="l_proc">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_l2" edge="1" parent="app_box" source="l_proc" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#1F2937;strokeWidth=1.5;startArrow=block;startFill=1;endArrow=block;endFill=1;exitX=0.236;exitY=0.989;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;exitPerimeter=0;" target="l_data">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_l3" edge="1" parent="app_box" source="l_proc" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#1F2937;strokeWidth=1.5;startArrow=block;startFill=1;endArrow=block;endFill=1;exitX=0.764;exitY=1.008;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;exitPerimeter=0;" target="l_api">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="ext_supa" parent="1" style="shape=cylinder3;whiteSpace=wrap;html=1;boundedLbl=1;backgroundOutline=1;size=14;fillColor=#d5e8d4;strokeColor=#82b366;strokeWidth=1.2;fontSize=12;spacingTop=6;spacing=4;" value="&lt;b&gt;Supabase DB (Cloud Storage)&lt;/b&gt;&lt;br&gt;&lt;font style=&quot;font-size:11px;&quot;&gt;PostgreSQL, Google OAuth &amp;amp; Realtime&lt;/font&gt;" vertex="1">
+          <mxGeometry height="84" width="230" x="245" y="420" as="geometry" />
+        </mxCell>
+        <mxCell id="ext_sema" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;strokeWidth=1.2;fontSize=12;spacing=4;" value="&lt;b&gt;Semaphore API&lt;/b&gt;&lt;br&gt;&lt;font style=&quot;font-size:11px;&quot;&gt;SMS Gateway v4&lt;/font&gt;" vertex="1">
+          <mxGeometry height="72" width="145" x="710" y="265" as="geometry" />
+        </mxCell>
+        <mxCell id="ext_telco" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;strokeWidth=1.2;fontSize=12;spacing=4;" value="&lt;b&gt;PH Telco Networks&lt;/b&gt;&lt;br&gt;&lt;font style=&quot;font-size:11px;&quot;&gt;Globe / Smart / Dito&lt;/font&gt;" vertex="1">
+          <mxGeometry height="72" width="145" x="900" y="265" as="geometry" />
+        </mxCell>
+        <mxCell id="ext_mobile" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;strokeWidth=1.2;fontSize=12;spacing=4;" value="&lt;b&gt;Farmer Mobile Devices&lt;/b&gt;&lt;br&gt;&lt;font style=&quot;font-size:11px;&quot;&gt;1km / 7km Emergency SMS Alerts&lt;/font&gt;" vertex="1">
+          <mxGeometry height="60" width="235" x="750" y="432" as="geometry" />
+        </mxCell>
+        <mxCell id="e_u1" edge="1" parent="1" source="u_cvo" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#1F2937;strokeWidth=1.5;startArrow=block;startFill=1;endArrow=block;endFill=1;entryX=0;entryY=0.35;entryDx=0;entryDy=0;" target="l_ui">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="270" y="94" />
+              <mxPoint x="270" y="92.3" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e_u2" edge="1" parent="1" source="u_farmer" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#1F2937;strokeWidth=1.5;startArrow=block;startFill=1;endArrow=block;endFill=1;entryX=0;entryY=0.75;entryDx=0;entryDy=0;" target="l_ui">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="230" y="184" />
+              <mxPoint x="230" y="116" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e_db" edge="1" parent="1" source="l_data" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#1F2937;strokeWidth=1.5;startArrow=block;startFill=1;endArrow=block;endFill=1;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" target="ext_supa">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_sms1" edge="1" parent="1" source="l_api" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#1F2937;strokeWidth=1.5;startArrow=block;startFill=1;endArrow=block;endFill=1;fontSize=11;fontStyle=1;fontColor=#1F2937;labelBackgroundColor=#FFFFFF;" target="ext_sema" value="HTTPS">
+          <mxGeometry relative="1" x="0.1111" y="11" as="geometry">
+            <mxPoint as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e_sms2" edge="1" parent="1" source="ext_sema" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#1F2937;strokeWidth=1.5;endArrow=block;endFill=1;fontSize=11;fontStyle=1;fontColor=#1F2937;labelBackgroundColor=#FFFFFF;" target="ext_telco" value="SMS">
+          <mxGeometry relative="1" x="-0.3333" y="11" as="geometry">
+            <mxPoint as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e_sms3" edge="1" parent="1" source="ext_telco" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#1F2937;strokeWidth=1.5;endArrow=block;endFill=1;fontSize=11;fontStyle=1;fontColor=#1F2937;labelBackgroundColor=#FFFFFF;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" target="ext_mobile" value="Text Alert">
+          <mxGeometry relative="1" x="0.1" y="-15" as="geometry">
+            <mxPoint as="offset" />
+            <mxPoint x="920" y="430" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

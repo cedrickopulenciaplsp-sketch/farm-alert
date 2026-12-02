@@ -1,0 +1,122 @@
+<mxfile host="app.diagrams.net" modified="2026-12-01T00:40:00.000Z" agent="FarmAlert" version="24.0.0" type="device">
+  <diagram id="data-schema-erd" name="Fig 3.6 - Data Schema (ERD)">
+    <mxGraphModel dx="1300" dy="900" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1180" pageHeight="820" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+
+        <!-- Title Banner -->
+        <mxCell id="title" value="&lt;b&gt;Figure 3.6 — FarmAlert Relational Data Schema (Supabase PostgreSQL ERD)&lt;/b&gt;&lt;br&gt;&lt;font style=&quot;font-size:11px;&quot;&gt;Highlighting FARMS.contact_number (SMS Dispatch Target) and AUDIT_LOGS (SMS_EMERGENCY_BROADCAST Trail)&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;arcSize=10;fillColor=#14532D;strokeColor=#052E16;fontColor=#FFFFFF;fontSize=13;spacing=6;" vertex="1" parent="1">
+          <mxGeometry x="40" y="20" width="1100" height="50" as="geometry" />
+        </mxCell>
+
+        <!-- ==================== TABLE 1: BARANGAYS ==================== -->
+        <mxCell id="t_brgy" value="BARANGAYS" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=28;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=1;marginBottom=0;fillColor=#E1EFFE;strokeColor=#1D4ED8;fontColor=#1E3A8A;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="40" y="100" width="230" height="148" as="geometry" />
+        </mxCell>
+        <mxCell id="t_brgy_c" value="PK  barangay_id (UUID)&#xa;     barangay_name (VARCHAR)&#xa;     latitude (DECIMAL)&#xa;     longitude (DECIMAL)&#xa;     contact_person (VARCHAR)" style="text;strokeColor=none;fillColor=#FFFFFF;align=left;verticalAlign=top;spacingLeft=8;spacingTop=6;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=11;fontColor=#111827;" vertex="1" parent="t_brgy">
+          <mxGeometry y="28" width="230" height="120" as="geometry" />
+        </mxCell>
+
+        <!-- ==================== TABLE 2: FARMS (Highlighted contact_number) ==================== -->
+        <mxCell id="t_farms" value="FARMS" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=28;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=1;marginBottom=0;fillColor=#FEF3C7;strokeColor=#D97706;strokeWidth=2;fontColor=#78350F;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="340" y="100" width="290" height="218" as="geometry" />
+        </mxCell>
+        <mxCell id="t_farms_c" value="&lt;b&gt;PK&lt;/b&gt;  farm_id (UUID)&lt;br&gt;&lt;b&gt;FK&lt;/b&gt;  barangay_id (UUID)&lt;br&gt;&lt;b&gt;FK&lt;/b&gt;  livestock_type_id (UUID)&lt;br&gt;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;farm_name (VARCHAR)&lt;br&gt;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;owner_name (VARCHAR)&lt;br&gt;&lt;b style=&quot;color:#B45309;&quot;&gt;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;contact_number (VARCHAR - PH SMS)&lt;/b&gt;&lt;br&gt;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;latitude / longitude (DECIMAL)&lt;br&gt;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;status (Active / Under Quarantine)" style="text;html=1;strokeColor=none;fillColor=#FFFFFF;align=left;verticalAlign=top;spacingLeft=8;spacingTop=6;overflow=hidden;rotatable=0;fontSize=11;fontColor=#111827;" vertex="1" parent="t_farms">
+          <mxGeometry y="28" width="290" height="190" as="geometry" />
+        </mxCell>
+
+        <!-- ==================== TABLE 3: USERS ==================== -->
+        <mxCell id="t_users" value="USERS" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=28;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=1;marginBottom=0;fillColor=#FEE2E2;strokeColor=#B91C1C;fontColor=#7F1D1D;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="710" y="100" width="250" height="176" as="geometry" />
+        </mxCell>
+        <mxCell id="t_users_c" value="PK  user_id (UUID)&#xa;FK  farm_id (UUID, nullable)&#xa;     email (VARCHAR - Google OAuth)&#xa;     full_name (VARCHAR)&#xa;     role (admin / cvo_staff / farmer)&#xa;     is_active (BOOLEAN)" style="text;strokeColor=none;fillColor=#FFFFFF;align=left;verticalAlign=top;spacingLeft=8;spacingTop=6;overflow=hidden;rotatable=0;fontSize=11;fontColor=#111827;" vertex="1" parent="t_users">
+          <mxGeometry y="28" width="250" height="148" as="geometry" />
+        </mxCell>
+
+        <!-- ==================== TABLE 4: DISEASES ==================== -->
+        <mxCell id="t_diseases" value="DISEASES" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=28;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=1;marginBottom=0;fillColor=#DCFCE7;strokeColor=#15803D;fontColor=#14532D;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="40" y="340" width="230" height="132" as="geometry" />
+        </mxCell>
+        <mxCell id="t_diseases_c" value="PK  disease_id (UUID)&#xa;     disease_name (VARCHAR)&#xa;     species_affected (Swine/Poultry)&#xa;     symptoms (TEXT)" style="text;strokeColor=none;fillColor=#FFFFFF;align=left;verticalAlign=top;spacingLeft=8;spacingTop=6;overflow=hidden;rotatable=0;fontSize=11;fontColor=#111827;" vertex="1" parent="t_diseases">
+          <mxGeometry y="28" width="230" height="104" as="geometry" />
+        </mxCell>
+
+        <!-- ==================== TABLE 5: DISEASE_REPORTS ==================== -->
+        <mxCell id="t_reports" value="DISEASE_REPORTS" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=28;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=1;marginBottom=0;fillColor=#CCFBF1;strokeColor=#0F766E;fontColor=#134E4A;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="340" y="380" width="260" height="176" as="geometry" />
+        </mxCell>
+        <mxCell id="t_reports_c" value="PK  report_id (UUID)&#xa;FK  farm_id (UUID)&#xa;FK  disease_id (UUID)&#xa;     severity (Low / Medium / High)&#xa;     mortalities (INT)&#xa;     status (Pending / Resolved)" style="text;strokeColor=none;fillColor=#FFFFFF;align=left;verticalAlign=top;spacingLeft=8;spacingTop=6;overflow=hidden;rotatable=0;fontSize=11;fontColor=#111827;" vertex="1" parent="t_reports">
+          <mxGeometry y="28" width="260" height="148" as="geometry" />
+        </mxCell>
+
+        <!-- ==================== TABLE 6: OUTBREAK_ALERTS ==================== -->
+        <mxCell id="t_outbreaks" value="OUTBREAK_ALERTS" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=28;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=1;marginBottom=0;fillColor=#FEE2E2;strokeColor=#B91C1C;fontColor=#7F1D1D;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="40" y="560" width="250" height="186" as="geometry" />
+        </mxCell>
+        <mxCell id="t_outbreaks_c" value="PK  outbreak_id (UUID)&#xa;FK  farm_id (UUID)&#xa;FK  barangay_id (UUID)&#xa;FK  disease_id (UUID)&#xa;     lab_result (Positive / Negative)&#xa;     status (Active / Resolved)" style="text;strokeColor=none;fillColor=#FFFFFF;align=left;verticalAlign=top;spacingLeft=8;spacingTop=6;overflow=hidden;rotatable=0;fontSize=11;fontColor=#111827;" vertex="1" parent="t_outbreaks">
+          <mxGeometry y="28" width="250" height="158" as="geometry" />
+        </mxCell>
+
+        <!-- ==================== TABLE 7: COMPLIANCE_LOGS ==================== -->
+        <mxCell id="t_comp" value="COMPLIANCE_LOGS" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=28;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=1;marginBottom=0;fillColor=#DCFCE7;strokeColor=#15803D;fontColor=#14532D;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="360" y="610" width="250" height="146" as="geometry" />
+        </mxCell>
+        <mxCell id="t_comp_c" value="PK  compliance_id (UUID)&#xa;FK  farm_id (UUID)&#xa;FK  inspector_id (UUID)&#xa;     score (INT) / status (VARCHAR)&#xa;     audit_date (TIMESTAMP)" style="text;strokeColor=none;fillColor=#FFFFFF;align=left;verticalAlign=top;spacingLeft=8;spacingTop=6;overflow=hidden;rotatable=0;fontSize=11;fontColor=#111827;" vertex="1" parent="t_comp">
+          <mxGeometry y="28" width="250" height="118" as="geometry" />
+        </mxCell>
+
+        <!-- ==================== TABLE 8: AUDIT_LOGS (Highlighted SMS_EMERGENCY_BROADCAST) ==================== -->
+        <mxCell id="t_audit" value="AUDIT_LOGS" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=28;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=1;marginBottom=0;fillColor=#FEF3C7;strokeColor=#D97706;strokeWidth=2;fontColor=#78350F;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="700" y="380" width="440" height="196" as="geometry" />
+        </mxCell>
+        <mxCell id="t_audit_c" value="&lt;b&gt;PK&lt;/b&gt;  log_id (UUID)&lt;br&gt;&lt;b&gt;FK&lt;/b&gt;  user_id (UUID)&lt;br&gt;&lt;b style=&quot;color:#B45309;&quot;&gt;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;action (TEXT — incl. SMS_EMERGENCY_BROADCAST)&lt;/b&gt;&lt;br&gt;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;target_table (VARCHAR — e.g. outbreak_alerts)&lt;br&gt;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;target_id (VARCHAR — e.g. sms_broadcast)&lt;br&gt;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;created_at (TIMESTAMPTZ)" style="text;html=1;strokeColor=none;fillColor=#FFFFFF;align=left;verticalAlign=top;spacingLeft=8;spacingTop=6;overflow=hidden;rotatable=0;fontSize=11;fontColor=#111827;" vertex="1" parent="t_audit">
+          <mxGeometry y="28" width="440" height="168" as="geometry" />
+        </mxCell>
+
+        <!-- ==================== ERD RELATIONSHIPS (Crow's Foot) ==================== -->
+        <!-- BARANGAYS 1--N FARMS -->
+        <mxCell id="r1" value="1 : N" edge="1" parent="1" source="t_brgy" target="t_farms" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#374151;strokeWidth=1.4;startArrow=ERmandOne;endArrow=ERmany;fontSize=11;fontStyle=1;labelBackgroundColor=#FFFFFF;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- FARMS 1--N USERS (Linked Farmer) -->
+        <mxCell id="r2" value="1 : N" edge="1" parent="1" source="t_farms" target="t_users" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#374151;strokeWidth=1.4;startArrow=ERzeroToOne;endArrow=ERmany;fontSize=11;fontStyle=1;labelBackgroundColor=#FFFFFF;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- FARMS 1--N DISEASE_REPORTS -->
+        <mxCell id="r3" value="1 : N" edge="1" parent="1" source="t_farms" target="t_reports" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#374151;strokeWidth=1.4;startArrow=ERmandOne;endArrow=ERmany;fontSize=11;fontStyle=1;labelBackgroundColor=#FFFFFF;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- DISEASES 1--N DISEASE_REPORTS -->
+        <mxCell id="r4" value="1 : N" edge="1" parent="1" source="t_diseases" target="t_reports" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#374151;strokeWidth=1.4;startArrow=ERmandOne;endArrow=ERmany;fontSize=11;fontStyle=1;labelBackgroundColor=#FFFFFF;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- DISEASES 1--N OUTBREAK_ALERTS -->
+        <mxCell id="r5" value="1 : N" edge="1" parent="1" source="t_diseases" target="t_outbreaks" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#374151;strokeWidth=1.4;startArrow=ERmandOne;endArrow=ERmany;fontSize=11;fontStyle=1;labelBackgroundColor=#FFFFFF;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- FARMS 1--N COMPLIANCE_LOGS -->
+        <mxCell id="r6" value="1 : N" edge="1" parent="1" source="t_farms" target="t_comp" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#374151;strokeWidth=1.4;startArrow=ERmandOne;endArrow=ERmany;fontSize=11;fontStyle=1;labelBackgroundColor=#FFFFFF;exitX=0.88;exitY=1;exitDx=0;exitDy=0;entryX=0.92;entryY=0;entryDx=0;entryDy=0;">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="645" y="340" />
+              <mxPoint x="645" y="590" />
+              <mxPoint x="590" y="590" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+
+        <!-- USERS 1--N AUDIT_LOGS -->
+        <mxCell id="r7" value="1 : N (Logs SMS &amp; Admin Actions)" edge="1" parent="1" source="t_users" target="t_audit" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#D97706;strokeWidth=1.6;startArrow=ERmandOne;endArrow=ERmany;fontSize=11;fontStyle=1;fontColor=#B45309;labelBackgroundColor=#FFFFFF;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

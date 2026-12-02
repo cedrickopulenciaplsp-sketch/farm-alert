@@ -1,0 +1,156 @@
+<mxfile host="app.diagrams.net" agent="FarmAlert">
+  <diagram id="admin-swimlane-flowchart" name="Admin Swimlane Flowchart">
+    <mxGraphModel dx="1304" dy="808" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1080" pageHeight="1520" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="lane_admin" parent="1" style="swimlane;whiteSpace=wrap;html=1;startSize=36;fillColor=#d5e8d4;strokeColor=#82b366;fontStyle=1;fontSize=13;swimlaneFillColor=default;" value="1. City Veterinarian (Admin)" vertex="1">
+          <mxGeometry height="1390" width="500" x="40" y="86" as="geometry" />
+        </mxCell>
+        <mxCell id="n_start" parent="lane_admin" style="rounded=1;whiteSpace=wrap;html=1;arcSize=50;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=12;fontStyle=1;" value="&lt;span style=&quot;font-weight: normal;&quot;&gt;Start: Log in as&lt;br&gt;City Veterinarian (Admin)&lt;/span&gt;" vertex="1">
+          <mxGeometry height="48" width="240" x="150" y="56" as="geometry" />
+        </mxCell>
+        <mxCell id="a_review_lab" parent="lane_admin" style="rounded=1;whiteSpace=wrap;html=1;arcSize=8;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=12;spacing=4;" value="Review Lab Confirmation&lt;br&gt;(PCR / ELISA) &amp;amp; Candidate&lt;br&gt;Outbreak Queue" vertex="1">
+          <mxGeometry height="68" width="280" x="130" y="260" as="geometry" />
+        </mxCell>
+        <mxCell id="a_declare" parent="lane_admin" style="rounded=1;whiteSpace=wrap;html=1;arcSize=8;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=12;spacing=4;" value="Authorize Outbreak Declaration&lt;br&gt;&lt;i&gt;(Statutory Veterinary Quarantine Order)&lt;/i&gt;" vertex="1">
+          <mxGeometry height="68" width="280" x="130" y="365" as="geometry" />
+        </mxCell>
+        <mxCell id="a_map_sms" parent="lane_admin" style="rounded=1;whiteSpace=wrap;html=1;arcSize=8;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=12;spacing=4;" value="Inspect Exposed Farms on Disease Map&lt;br&gt;&amp;amp; Click &quot;Broadcast Emergency SMS&quot;&lt;br&gt;&lt;b style=&quot;color:#1E3A8A;&quot;&gt;(Authorized Admin Exclusive Action)&lt;/b&gt;" vertex="1">
+          <mxGeometry height="72" width="280" x="130" y="475" as="geometry" />
+        </mxCell>
+        <mxCell id="a_confirm_sms" parent="lane_admin" style="rounded=1;whiteSpace=wrap;html=1;arcSize=8;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=12;spacing=4;" value="Select Recipients via Checkboxes&lt;br&gt;&amp;amp; Approve Credit Budget&lt;br&gt;&lt;i&gt;(Strict GSM-7 &amp;lt;= 160 chars / 1 Credit)&lt;/i&gt;" vertex="1">
+          <mxGeometry height="68" width="280" x="130" y="585" as="geometry" />
+        </mxCell>
+        <mxCell id="a_supervise" parent="lane_admin" style="rounded=1;whiteSpace=wrap;html=1;arcSize=8;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=12;spacing=4;" value="Supervise Field Containment,&lt;br&gt;Checkpoints &amp;amp; Biosecurity&lt;br&gt;Compliance Audit Reports" vertex="1">
+          <mxGeometry height="68" width="280" x="130" y="695" as="geometry" />
+        </mxCell>
+        <mxCell id="d_window" parent="lane_admin" style="rhombus;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=11;spacing=2;" value="&lt;b&gt;Mandatory Surveillance&lt;br&gt;Window Elapsed?&lt;/b&gt;&lt;br&gt;&lt;font style=&quot;font-size:10px;color:#92400E;&quot;&gt;(e.g. 14–30 Days)&lt;/font&gt;" vertex="1">
+          <mxGeometry height="90" width="220" x="160" y="800" as="geometry" />
+        </mxCell>
+        <mxCell id="d_cases" parent="lane_admin" style="rhombus;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=11;spacing=2;" value="&lt;b&gt;Sentinel Retests Negative&lt;br&gt;&amp;amp; Zero Active Cases?&lt;/b&gt;&lt;br&gt;&lt;font style=&quot;font-size:10px;color:#92400E;&quot;&gt;(No Mortalities / Viral Spread)&lt;/font&gt;" vertex="1">
+          <mxGeometry height="90" width="220" x="160" y="930" as="geometry" />
+        </mxCell>
+        <mxCell id="a_resolve" parent="lane_admin" style="rounded=1;whiteSpace=wrap;html=1;arcSize=8;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=12;spacing=4;" value="Authorize Outbreak Resolution&lt;br&gt;&lt;i&gt;(Officially Lift Buffer Quarantine Orders)&lt;/i&gt;" vertex="1">
+          <mxGeometry height="68" width="280" x="130" y="1070" as="geometry" />
+        </mxCell>
+        <mxCell id="n_end" parent="lane_admin" style="rounded=1;whiteSpace=wrap;html=1;arcSize=50;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=12;fontStyle=1;" value="&lt;span style=&quot;font-weight: normal;&quot;&gt;End: Outbreak Closed &amp;amp;&lt;br&gt;Normalcy Restored&lt;/span&gt;" vertex="1">
+          <mxGeometry height="48" width="240" x="150" y="1210" as="geometry" />
+        </mxCell>
+        <mxCell id="lane_system" parent="1" style="swimlane;whiteSpace=wrap;html=1;startSize=36;fillColor=#d5e8d4;strokeColor=#82b366;fontStyle=1;fontSize=13;swimlaneFillColor=default;" value="2. FarmAlert System Engine (Supabase, GIS &amp; SMS)" vertex="1">
+          <mxGeometry height="1390" width="500" x="540" y="86" as="geometry" />
+        </mxCell>
+        <mxCell id="s_auth" parent="lane_system" style="rounded=1;whiteSpace=wrap;html=1;arcSize=8;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=12;spacing=4;" value="Verify Admin RBAC Credentials&lt;br&gt;(Google OAuth + Supabase Profile)&lt;br&gt;&amp;amp; Load Incident Response Console" vertex="1">
+          <mxGeometry height="64" width="280" x="50" y="48" as="geometry" />
+        </mxCell>
+        <mxCell id="d_auth" parent="lane_system" style="rhombus;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=11;spacing=2;" value="&lt;b&gt;Authorized Active&lt;br&gt;Admin Account?&lt;/b&gt;" vertex="1">
+          <mxGeometry height="86" width="210" x="85" y="135" as="geometry" />
+        </mxCell>
+        <mxCell id="n_denied" parent="lane_system" style="rounded=1;whiteSpace=wrap;html=1;arcSize=50;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=11;" value="&lt;b&gt;End: Access Denied&lt;/b&gt;&lt;br&gt;&lt;font style=&quot;font-size:10px;&quot;&gt;(Redirect to Login)&lt;/font&gt;" vertex="1">
+          <mxGeometry height="48" width="145" x="335" y="154" as="geometry" />
+        </mxCell>
+        <mxCell id="s_fetch" parent="lane_system" style="shape=cylinder3;whiteSpace=wrap;html=1;boundedLbl=1;backgroundOutline=1;size=15;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=12;spacingTop=6;spacing=4;" value="Fetch Verified Positive Lab Results&lt;br&gt;&amp;amp; Active Reports from Supabase DB" vertex="1">
+          <mxGeometry height="78" width="280" x="50" y="255" as="geometry" />
+        </mxCell>
+        <mxCell id="s_gis" parent="lane_system" style="rounded=1;whiteSpace=wrap;html=1;arcSize=8;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=12;spacing=4;" value="Compute 1km Quarantine &amp;amp; 7km&lt;br&gt;Surveillance Zones (Haversine GIS)&lt;br&gt;&amp;amp; Flag Exposed Neighbor Farms" vertex="1">
+          <mxGeometry height="68" width="280" x="50" y="365" as="geometry" />
+        </mxCell>
+        <mxCell id="s_sms" parent="lane_system" style="rounded=1;whiteSpace=wrap;html=1;arcSize=8;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=12;spacing=4;" value="Transmit Emergency SMS via&lt;br&gt;Vercel Serverless Proxy &amp;amp; Semaphore API;&lt;br&gt;Record Dispatch in Audit Logs" vertex="1">
+          <mxGeometry height="68" width="280" x="50" y="585" as="geometry" />
+        </mxCell>
+        <mxCell id="s_stream" parent="lane_system" style="rounded=1;whiteSpace=wrap;html=1;arcSize=8;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=12;spacing=4;" value="Stream Real-Time Geospatial Tracking,&lt;br&gt;Farmer Portal Proximity Banners &amp;amp;&lt;br&gt;Biosecurity Compliance Metrics" vertex="1">
+          <mxGeometry height="68" width="280" x="50" y="695" as="geometry" />
+        </mxCell>
+        <mxCell id="s_resolve" parent="lane_system" style="rounded=1;whiteSpace=wrap;html=1;arcSize=8;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=12;spacing=4;" value="Execute Resolve Cascade:&lt;br&gt;Clear 1km/7km Rings, Close Cases&lt;br&gt;&amp;amp; Revert Farm Holdings to Active" vertex="1">
+          <mxGeometry height="68" width="280" x="50" y="1070" as="geometry" />
+        </mxCell>
+        <mxCell id="e1" edge="1" parent="1" source="n_start" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#374151;strokeWidth=1.5;endArrow=block;endFill=1;" target="s_auth">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e2" edge="1" parent="1" source="s_auth" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#000000;strokeWidth=1.5;endArrow=block;endFill=1;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" target="d_auth">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e2_no" edge="1" parent="1" source="d_auth" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#000000;strokeWidth=1.5;endArrow=block;endFill=1;fontColor=#B91C1C;fontStyle=1;fontSize=10;labelBackgroundColor=#F8FBFF;" target="n_denied" value="No">
+          <mxGeometry relative="1" x="-0.25" y="14" as="geometry">
+            <mxPoint as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e2_yes" edge="1" parent="1" source="d_auth" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#000000;strokeWidth=1.5;endArrow=block;endFill=1;fontColor=#15803D;fontStyle=1;fontSize=10;labelBackgroundColor=#F8FBFF;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" target="s_fetch" value="Yes (Authorized)">
+          <mxGeometry relative="1" x="-0.2353" y="40" as="geometry">
+            <mxPoint as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e3" edge="1" parent="1" source="s_fetch" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#374151;strokeWidth=1.5;endArrow=block;endFill=1;" target="a_review_lab">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e4" edge="1" parent="1" source="a_review_lab" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#374151;strokeWidth=1.5;endArrow=block;endFill=1;" target="a_declare">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e5" edge="1" parent="1" source="a_declare" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#374151;strokeWidth=1.5;endArrow=block;endFill=1;" target="s_gis">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e6" edge="1" parent="1" source="s_gis" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#000000;strokeWidth=1.5;endArrow=block;endFill=1;fontSize=10;fontColor=#4B5563;labelBackgroundColor=#F8FBFF;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=1;entryY=0.5;entryDx=0;entryDy=0;" target="a_map_sms" value="&lt;b&gt;&lt;font style=&quot;font-size: 11px;&quot;&gt;Buffer Zones Computed&lt;/font&gt;&lt;/b&gt;">
+          <mxGeometry relative="1" x="-0.0056" y="-17" as="geometry">
+            <mxPoint as="offset" />
+            <Array as="points">
+              <mxPoint x="730" y="597" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e7" edge="1" parent="1" source="a_map_sms" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#374151;strokeWidth=1.5;endArrow=block;endFill=1;" target="a_confirm_sms">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e8" edge="1" parent="1" source="a_confirm_sms" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#374151;strokeWidth=1.5;endArrow=block;endFill=1;" target="s_sms">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e9" edge="1" parent="1" source="s_sms" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#374151;strokeWidth=1.5;endArrow=block;endFill=1;" target="s_stream">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e10" edge="1" parent="1" source="s_stream" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#374151;strokeWidth=1.5;endArrow=block;endFill=1;fontSize=10;fontColor=#4B5563;labelBackgroundColor=#F8FBFF;" target="a_supervise" value="&lt;b&gt;Live Tracking Active&lt;/b&gt;">
+          <mxGeometry relative="1" y="-15" as="geometry">
+            <mxPoint as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e11" edge="1" parent="1" source="a_supervise" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#374151;strokeWidth=1.5;endArrow=block;endFill=1;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" target="d_window">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e12_no" edge="1" parent="1" source="d_window" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#000000;strokeWidth=1.5;endArrow=block;endFill=1;fontColor=#B91C1C;fontStyle=1;fontSize=10;labelBackgroundColor=#FFFBFB;exitX=0;exitY=0.5;exitDx=0;exitDy=0;" value="No (Window Active)">
+          <mxGeometry relative="1" x="-0.6935" y="-11" as="geometry">
+            <mxPoint as="offset" />
+            <Array as="points">
+              <mxPoint x="105" y="931" />
+              <mxPoint x="105" y="830" />
+            </Array>
+            <mxPoint x="170" y="830" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e12_yes" edge="1" parent="1" source="d_window" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#15803D;strokeWidth=1.5;endArrow=block;endFill=1;fontColor=#15803D;fontStyle=1;fontSize=10;labelBackgroundColor=#FFFBFB;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" target="d_cases" value="Yes (Window Elapsed)">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e13_no" edge="1" parent="1" source="d_cases" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#000000;strokeWidth=1.5;endArrow=block;endFill=1;fontColor=#B91C1C;fontStyle=1;fontSize=10;labelBackgroundColor=#FFFBFB;exitX=0;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.25;entryDx=0;entryDy=0;" target="a_supervise" value="No (Cases Persist)">
+          <mxGeometry relative="1" x="-0.7408" y="-11" as="geometry">
+            <mxPoint as="offset" />
+            <Array as="points">
+              <mxPoint x="85" y="1061" />
+              <mxPoint x="85" y="798" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e13_yes" edge="1" parent="1" source="d_cases" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#15803D;strokeWidth=1.5;endArrow=block;endFill=1;fontColor=#15803D;fontStyle=1;fontSize=10;labelBackgroundColor=#FFFBFB;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" target="a_resolve" value="Yes (All Negative)">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e14" edge="1" parent="1" source="a_resolve" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#374151;strokeWidth=1.5;endArrow=block;endFill=1;" target="s_resolve">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e15" edge="1" parent="1" source="s_resolve" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#374151;strokeWidth=1.5;endArrow=block;endFill=1;fontSize=10;fontColor=#4B5563;labelBackgroundColor=#FFFBFB;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=1;entryY=0.5;entryDx=0;entryDy=0;" target="n_end" value="&lt;b&gt;Quarantine Terminated&lt;/b&gt;">
+          <mxGeometry relative="1" x="-0.0101" y="-10" as="geometry">
+            <mxPoint as="offset" />
+            <Array as="points">
+              <mxPoint x="730" y="1320" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

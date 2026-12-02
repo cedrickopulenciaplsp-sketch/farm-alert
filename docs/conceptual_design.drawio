@@ -1,0 +1,76 @@
+<mxfile host="app.diagrams.net" modified="2026-12-01T00:40:00.000Z" agent="FarmAlert" version="24.0.0" type="device">
+  <diagram id="conceptual-design" name="Fig 3.5 - Conceptual Design">
+    <mxGraphModel dx="1200" dy="800" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1120" pageHeight="760" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+
+        <!-- Title Banner -->
+        <mxCell id="title" value="&lt;b&gt;Figure 3.5 — FarmAlert Conceptual Design (10-Module Functional Hub)&lt;/b&gt;&lt;br&gt;&lt;font style=&quot;font-size:11px;&quot;&gt;Web-Based Disease Surveillance and Biosecurity Compliance Monitoring System — San Pablo City, Laguna&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;arcSize=10;fillColor=#14532D;strokeColor=#052E16;fontColor=#FFFFFF;fontSize=13;spacing=6;" vertex="1" parent="1">
+          <mxGeometry x="40" y="20" width="1040" height="50" as="geometry" />
+        </mxCell>
+
+        <!-- Central Hub -->
+        <mxCell id="hub" value="&lt;b&gt;FARMALERT&lt;/b&gt;&lt;br&gt;&lt;font style=&quot;font-size:12px;&quot;&gt;Disease Surveillance &amp;amp;&lt;br&gt;Biosecurity Monitoring&lt;br&gt;Web Platform&lt;/font&gt;&lt;br&gt;&lt;font style=&quot;font-size:10px;&quot;&gt;(San Pablo City CVO)&lt;/font&gt;" style="ellipse;whiteSpace=wrap;html=1;fillColor=#14532D;strokeColor=#052E16;strokeWidth=2;fontColor=#FFFFFF;fontSize=16;spacing=6;" vertex="1" parent="1">
+          <mxGeometry x="440" y="295" width="240" height="190" as="geometry" />
+        </mxCell>
+
+        <!-- ==================== LEFT 5 SPOKES ==================== -->
+        <mxCell id="sp1" value="&lt;b&gt;1. Google OAuth &amp;amp; RBAC&lt;/b&gt;&lt;br&gt;&lt;font style=&quot;font-size:10px;&quot;&gt;Admin, CVO Staff &amp;amp; Farmer Access&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;arcSize=50;fillColor=#D5E8D4;strokeColor=#82B366;strokeWidth=1.5;fontColor=#14532D;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="60" y="110" width="290" height="56" as="geometry" />
+        </mxCell>
+
+        <mxCell id="sp2" value="&lt;b&gt;2. Swine &amp;amp; Poultry Farm Registry&lt;/b&gt;&lt;br&gt;&lt;font style=&quot;font-size:10px;&quot;&gt;GPS Tagging &amp;amp; PH Contact Profiles&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;arcSize=50;fillColor=#D5E8D4;strokeColor=#82B366;strokeWidth=1.5;fontColor=#14532D;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="40" y="220" width="290" height="56" as="geometry" />
+        </mxCell>
+
+        <mxCell id="sp3" value="&lt;b&gt;3. Biosecurity Compliance&lt;/b&gt;&lt;br&gt;&lt;font style=&quot;font-size:10px;&quot;&gt;Field Audits &amp;amp; Farm Scoring&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;arcSize=50;fillColor=#D5E8D4;strokeColor=#82B366;strokeWidth=1.5;fontColor=#14532D;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="30" y="362" width="290" height="56" as="geometry" />
+        </mxCell>
+
+        <mxCell id="sp4" value="&lt;b&gt;4. Disease &amp;amp; Mortality Reports&lt;/b&gt;&lt;br&gt;&lt;font style=&quot;font-size:10px;&quot;&gt;Clinical Logs &amp;amp; Lab Samples (PCR/ELISA)&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;arcSize=50;fillColor=#D5E8D4;strokeColor=#82B366;strokeWidth=1.5;fontColor=#14532D;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="40" y="504" width="290" height="56" as="geometry" />
+        </mxCell>
+
+        <mxCell id="sp5" value="&lt;b&gt;5. Disease Library Reference&lt;/b&gt;&lt;br&gt;&lt;font style=&quot;font-size:10px;&quot;&gt;Swine &amp;amp; Poultry Pathogen Knowledgebase&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;arcSize=50;fillColor=#D5E8D4;strokeColor=#82B366;strokeWidth=1.5;fontColor=#14532D;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="60" y="614" width="290" height="56" as="geometry" />
+        </mxCell>
+
+        <!-- ==================== RIGHT 5 SPOKES ==================== -->
+        <mxCell id="sp6" value="&lt;b&gt;6. Incident &amp;amp; Outbreak Response&lt;/b&gt;&lt;br&gt;&lt;font style=&quot;font-size:10px;&quot;&gt;Statutory Declaration &amp;amp; Quarantine Lifting&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;arcSize=50;fillColor=#DBEAFE;strokeColor=#1D4ED8;strokeWidth=1.5;fontColor=#1E3A8A;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="770" y="110" width="290" height="56" as="geometry" />
+        </mxCell>
+
+        <mxCell id="sp7" value="&lt;b&gt;7. GIS Disease Map (1km / 7km)&lt;/b&gt;&lt;br&gt;&lt;font style=&quot;font-size:10px;&quot;&gt;Haversine Spatial Buffer Zone Detection&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;arcSize=50;fillColor=#DBEAFE;strokeColor=#1D4ED8;strokeWidth=1.5;fontColor=#1E3A8A;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="790" y="220" width="290" height="56" as="geometry" />
+        </mxCell>
+
+        <!-- Spoke 8: Updated Emergency SMS Gateway & Broadcast (Replaces old generic settings pill) -->
+        <mxCell id="sp8" value="&lt;b&gt;8. Emergency SMS Gateway &amp;amp; Broadcast&lt;/b&gt;&lt;br&gt;&lt;font style=&quot;font-size:10px;&quot;&gt;Semaphore v4 Proxy &amp;amp; Admin Buffer Blasts&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;arcSize=50;fillColor=#FEF3C7;strokeColor=#D97706;strokeWidth=2;fontColor=#78350F;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="800" y="362" width="290" height="56" as="geometry" />
+        </mxCell>
+
+        <mxCell id="sp9" value="&lt;b&gt;9. Farmer Portal &amp;amp; Advisories&lt;/b&gt;&lt;br&gt;&lt;font style=&quot;font-size:10px;&quot;&gt;5-Tier Proximity Alerts &amp;amp; Mobile SMS&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;arcSize=50;fillColor=#DBEAFE;strokeColor=#1D4ED8;strokeWidth=1.5;fontColor=#1E3A8A;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="790" y="504" width="290" height="56" as="geometry" />
+        </mxCell>
+
+        <mxCell id="sp10" value="&lt;b&gt;10. Real-Time Audit Logs &amp;amp; Analytics&lt;/b&gt;&lt;br&gt;&lt;font style=&quot;font-size:10px;&quot;&gt;Barangay Masterlist &amp;amp; Governance Trail&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;arcSize=50;fillColor=#DBEAFE;strokeColor=#1D4ED8;strokeWidth=1.5;fontColor=#1E3A8A;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="770" y="614" width="290" height="56" as="geometry" />
+        </mxCell>
+
+        <!-- ==================== SPOKE CONNECTORS ==================== -->
+        <mxCell id="k1" edge="1" parent="1" source="hub" target="sp1" style="html=1;strokeColor=#4B5563;strokeWidth=1.5;endArrow=none;"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="k2" edge="1" parent="1" source="hub" target="sp2" style="html=1;strokeColor=#4B5563;strokeWidth=1.5;endArrow=none;"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="k3" edge="1" parent="1" source="hub" target="sp3" style="html=1;strokeColor=#4B5563;strokeWidth=1.5;endArrow=none;"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="k4" edge="1" parent="1" source="hub" target="sp4" style="html=1;strokeColor=#4B5563;strokeWidth=1.5;endArrow=none;"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="k5" edge="1" parent="1" source="hub" target="sp5" style="html=1;strokeColor=#4B5563;strokeWidth=1.5;endArrow=none;"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="k6" edge="1" parent="1" source="hub" target="sp6" style="html=1;strokeColor=#4B5563;strokeWidth=1.5;endArrow=none;"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="k7" edge="1" parent="1" source="hub" target="sp7" style="html=1;strokeColor=#4B5563;strokeWidth=1.5;endArrow=none;"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="k8" edge="1" parent="1" source="hub" target="sp8" style="html=1;strokeColor=#D97706;strokeWidth=2;endArrow=none;"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="k9" edge="1" parent="1" source="hub" target="sp9" style="html=1;strokeColor=#4B5563;strokeWidth=1.5;endArrow=none;"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="k10" edge="1" parent="1" source="hub" target="sp10" style="html=1;strokeColor=#4B5563;strokeWidth=1.5;endArrow=none;"><mxGeometry relative="1" as="geometry" /></mxCell>
+
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>
