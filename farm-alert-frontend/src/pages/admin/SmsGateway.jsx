@@ -70,7 +70,8 @@ export default function SmsGateway() {
     }
   }, [dispatchLog]);
 
-  // Admin-only Infobip configuration state (stored in Supabase sms_gateway_config)
+  // Admin-only SMS Gateway configuration state (stored in Supabase sms_gateway_config)
+  const [cfgProvider, setCfgProvider] = useState('textbee');
   const [cfgBaseUrl, setCfgBaseUrl] = useState('');
   const [cfgApiKey, setCfgApiKey] = useState('');
   const [cfgSenderId, setCfgSenderId] = useState('ServiceSMS');
@@ -97,6 +98,7 @@ export default function SmsGateway() {
       setCfgTableMissing(true);
     } else if (cfgRes.data) {
       setCfgTableMissing(false);
+      setCfgProvider(cfgRes.data.provider || 'textbee');
       setCfgBaseUrl(cfgRes.data.base_url || '');
       setCfgSenderId(cfgRes.data.sender_id || 'ServiceSMS');
       setCfgHasKey(Boolean(cfgRes.data.has_api_key));
@@ -122,6 +124,7 @@ export default function SmsGateway() {
         setCfgTableMissing(true);
       } else if (cfgRes.data) {
         setCfgTableMissing(false);
+        setCfgProvider(cfgRes.data.provider || 'textbee');
         setCfgBaseUrl(cfgRes.data.base_url || '');
         setCfgSenderId(cfgRes.data.sender_id || 'ServiceSMS');
         setCfgHasKey(Boolean(cfgRes.data.has_api_key));
@@ -212,6 +215,7 @@ export default function SmsGateway() {
     setSavingCfg(true);
 
     const { error } = await saveSmsGatewayConfig({
+      provider: cfgProvider,
       baseUrl: cfgBaseUrl,
       apiKey: cfgApiKey,
       senderId: cfgSenderId,
@@ -222,7 +226,7 @@ export default function SmsGateway() {
     if (error) {
       setCfgFeedback({
         type: 'error',
-        msg: error.message || 'Failed to save Infobip credentials.',
+        msg: error.message || 'Failed to save SMS gateway credentials.',
       });
       return;
     }
@@ -230,7 +234,7 @@ export default function SmsGateway() {
     setCfgApiKey('');
     setCfgFeedback({
       type: 'success',
-      msg: 'Infobip credentials saved securely in Supabase and activated.',
+      msg: `${cfgProvider === 'textbee' ? 'TextBee' : 'Infobip'} credentials saved securely in Supabase and activated.`,
     });
     await fetchAccount();
   }
@@ -248,7 +252,7 @@ export default function SmsGateway() {
           <div>
             <h1 className={styles.pageTitle}>SMS Gateway & Emergency Dispatch</h1>
             <p className={styles.pageSubtitle}>
-              Infobip cloud telecommunications status, credit balance, and live SMS test console.
+              Live telecommunications gateway status, quota, and SMS test console for CVO alerts.
             </p>
           </div>
         </div>
@@ -277,13 +281,13 @@ export default function SmsGateway() {
       {/* Top Gateway Overview Cards */}
       <div className={styles.statsGrid}>
         <div className={styles.statCard}>
-          <span className={styles.statLabel}>Infobip Account</span>
+          <span className={styles.statLabel}>Gateway Account</span>
           <p className={styles.statValue}>
             {loadingAccount
               ? 'Loading...'
               : accountInfo
               ? `${accountInfo.account_name} (${accountInfo.account_id})`
-              : 'Infobip SMS Gateway'}
+              : 'SMS Gateway'}
           </p>
           <span className={styles.statHint}>Authenticated via Vercel Serverless Proxy</span>
         </div>
@@ -301,8 +305,8 @@ export default function SmsGateway() {
           </div>
           <span className={styles.statHint}>
             {isPending
-              ? 'Verify recipient number in Infobip trial settings or top up account balance.'
-              : 'Live SMS delivery enabled via Infobip cloud gateway.'}
+              ? 'Complete gateway setup below or ensure your linked device/credits are active.'
+              : 'Live SMS delivery enabled for Philippine mobile numbers.'}
           </span>
         </div>
 
@@ -422,7 +426,7 @@ export default function SmsGateway() {
             <Card.Body>
               {dispatchLog.length === 0 ? (
                 <p className={styles.emptyLog}>
-                  No test messages dispatched in this session. Use the test bench to verify Infobip SMS connectivity.
+                  No test messages dispatched in this session. Use the test bench to verify SMS gateway connectivity.
                 </p>
               ) : (
                 <ul className={styles.logList}>
@@ -456,7 +460,7 @@ export default function SmsGateway() {
           </Card>
 
           <Card>
-            <Card.Header title="Infobip Gateway Configuration (Admin Only)" />
+            <Card.Header title="SMS Gateway Configuration (Admin Only)" />
             <Card.Body>
               {cfgTableMissing ? (
                 <p className={styles.emptyLog}>
@@ -465,30 +469,77 @@ export default function SmsGateway() {
               ) : (
                 <form onSubmit={handleSaveConfig} className={styles.form}>
                   <div className={styles.fieldGroup}>
-                    <label htmlFor="infobip-base-url" className={styles.label}>
-                      API Base URL
+                    <label htmlFor="sms-provider-select" className={styles.label}>
+                      SMS Gateway Provider
                     </label>
-                    <input
-                      id="infobip-base-url"
-                      type="text"
+                    <select
+                      id="sms-provider-select"
                       className={styles.input}
-                      placeholder="xxxxxx.api.infobip.com"
-                      value={cfgBaseUrl}
-                      onChange={(e) => setCfgBaseUrl(e.target.value)}
+                      value={cfgProvider}
+                      onChange={(e) => {
+                        const next = e.target.value;
+                        setCfgProvider(next);
+                        setCfgFeedback(null);
+                        if (next === 'textbee' && /\.infobip\.com/i.test(cfgBaseUrl)) {
+                          setCfgBaseUrl('');
+                        }
+                      }}
                       disabled={savingCfg}
-                    />
+                    >
+                      <option value="textbee">TextBee (Android PH SIM — Bypasses Globe/Smart Blocks)</option>
+                      <option value="infobip">Infobip (Cloud API — Requires Registered Sender in PH)</option>
+                    </select>
                   </div>
 
+                  {cfgProvider === 'textbee' ? (
+                    <div className={styles.fieldGroup}>
+                      <label htmlFor="textbee-device-id" className={styles.label}>
+                        Android Device ID (Optional)
+                      </label>
+                      <input
+                        id="textbee-device-id"
+                        type="text"
+                        className={styles.input}
+                        placeholder="Leave blank to use default linked Android phone"
+                        value={cfgBaseUrl}
+                        onChange={(e) => setCfgBaseUrl(e.target.value)}
+                        disabled={savingCfg}
+                      />
+                    </div>
+                  ) : (
+                    <div className={styles.fieldGroup}>
+                      <label htmlFor="infobip-base-url" className={styles.label}>
+                        API Base URL
+                      </label>
+                      <input
+                        id="infobip-base-url"
+                        type="text"
+                        className={styles.input}
+                        placeholder="xxxxxx.api.infobip.com"
+                        value={cfgBaseUrl}
+                        onChange={(e) => setCfgBaseUrl(e.target.value)}
+                        disabled={savingCfg}
+                      />
+                    </div>
+                  )}
+
                   <div className={styles.fieldGroup}>
-                    <label htmlFor="infobip-api-key" className={styles.label}>
-                      API Key {cfgHasKey ? `(Saved ending in ****${cfgKeyLast4})` : ''}
+                    <label htmlFor="gateway-api-key" className={styles.label}>
+                      {cfgProvider === 'textbee' ? 'TextBee API Key' : 'Infobip API Key'}{' '}
+                      {cfgHasKey ? `(Saved ending in ****${cfgKeyLast4})` : ''}
                     </label>
                     <div className={styles.secretInputRow}>
                       <input
-                        id="infobip-api-key"
+                        id="gateway-api-key"
                         type={showApiKey ? 'text' : 'password'}
                         className={styles.input}
-                        placeholder={cfgHasKey ? 'Leave blank to keep existing key, or paste new key' : 'Paste your Infobip API key'}
+                        placeholder={
+                          cfgHasKey
+                            ? 'Leave blank to keep existing key, or paste new key'
+                            : cfgProvider === 'textbee'
+                            ? 'Paste API key from app.textbee.dev'
+                            : 'Paste your Infobip API key'
+                        }
                         value={cfgApiKey}
                         onChange={(e) => setCfgApiKey(e.target.value)}
                         autoComplete="off"
@@ -503,25 +554,32 @@ export default function SmsGateway() {
                         {showApiKey ? <EyeSlash size={16} /> : <Eye size={16} />}
                       </button>
                     </div>
+                    {cfgProvider === 'textbee' && (
+                      <span className={styles.fieldHint}>
+                        Install the TextBee app on an Android phone with a local PH SIM, link it at app.textbee.dev, and paste your TextBee API Key here.
+                      </span>
+                    )}
                   </div>
 
-                  <div className={styles.fieldGroup}>
-                    <label htmlFor="infobip-sender" className={styles.label}>
-                      Trial Sender ID
-                    </label>
-                    <input
-                      id="infobip-sender"
-                      type="text"
-                      className={styles.input}
-                      placeholder="ServiceSMS"
-                      value={cfgSenderId}
-                      onChange={(e) => setCfgSenderId(e.target.value)}
-                      disabled={savingCfg}
-                    />
-                    <span className={styles.fieldHint}>
-                      Default Infobip trial sender is ServiceSMS (or InfoSMS). Credentials are stored in Supabase with Admin-only RLS.
-                    </span>
-                  </div>
+                  {cfgProvider === 'infobip' && (
+                    <div className={styles.fieldGroup}>
+                      <label htmlFor="infobip-sender" className={styles.label}>
+                        Trial Sender ID
+                      </label>
+                      <input
+                        id="infobip-sender"
+                        type="text"
+                        className={styles.input}
+                        placeholder="ServiceSMS"
+                        value={cfgSenderId}
+                        onChange={(e) => setCfgSenderId(e.target.value)}
+                        disabled={savingCfg}
+                      />
+                      <span className={styles.fieldHint}>
+                        Note: Globe &amp; Smart often block unregistered trial senders like ServiceSMS unless an NTC-registered Sender ID is approved.
+                      </span>
+                    </div>
+                  )}
 
                   {cfgFeedback && (
                     <div className={cfgFeedback.type === 'error' ? styles.errorBox : styles.successBox}>
@@ -531,7 +589,7 @@ export default function SmsGateway() {
                   )}
 
                   <Button
-                    id="save-infobip-cfg-btn"
+                    id="save-gateway-cfg-btn"
                     type="submit"
                     variant="secondary"
                     size="sm"
@@ -539,7 +597,7 @@ export default function SmsGateway() {
                     disabled={savingCfg}
                   >
                     <Key size={14} />
-                    {savingCfg ? 'Saving...' : 'Save Infobip Credentials'}
+                    {savingCfg ? 'Saving...' : 'Save Gateway Credentials'}
                   </Button>
                 </form>
               )}

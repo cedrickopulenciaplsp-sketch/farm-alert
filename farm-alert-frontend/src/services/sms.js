@@ -204,7 +204,14 @@ export async function getSmsGatewayConfig() {
 
   if (!data) {
     return {
-      data: { base_url: '', sender_id: 'ServiceSMS', has_api_key: false, key_last4: '', updated_at: null },
+      data: {
+        provider: 'textbee',
+        base_url: '',
+        sender_id: 'ServiceSMS',
+        has_api_key: false,
+        key_last4: '',
+        updated_at: null,
+      },
       error: null,
       tableMissing: false,
     };
@@ -213,6 +220,7 @@ export async function getSmsGatewayConfig() {
   const rawKey = String(data.api_key || '').trim();
   return {
     data: {
+      provider: data.provider === 'textbee' ? 'textbee' : 'infobip',
       base_url: data.base_url || '',
       sender_id: data.sender_id || 'ServiceSMS',
       has_api_key: rawKey.length > 0,
@@ -225,23 +233,30 @@ export async function getSmsGatewayConfig() {
 }
 
 /**
- * Save Infobip gateway configuration to Supabase (Admin-only) and record audit log.
+ * Save SMS gateway configuration to Supabase (Admin-only) and record audit log.
  */
-export async function saveSmsGatewayConfig({ baseUrl, apiKey, senderId, userId }) {
-  const cleanBase = String(baseUrl || '')
-    .trim()
-    .replace(/^https?:\/\//i, '')
-    .replace(/\/+$/, '');
+export async function saveSmsGatewayConfig({
+  provider = 'textbee',
+  baseUrl,
+  apiKey,
+  senderId,
+  userId,
+}) {
+  const cleanProvider = provider === 'infobip' ? 'infobip' : 'textbee';
+  const cleanBase =
+    cleanProvider === 'infobip'
+      ? String(baseUrl || '').trim().replace(/^https?:\/\//i, '').replace(/\/+$/, '')
+      : String(baseUrl || '').trim();
   const cleanKey = String(apiKey || '').trim();
   const cleanSender = String(senderId || 'ServiceSMS').trim() || 'ServiceSMS';
 
-  if (!cleanBase) {
+  if (cleanProvider === 'infobip' && !cleanBase) {
     return { error: { message: 'Infobip API Base URL is required (e.g. xxxxxx.api.infobip.com).' } };
   }
 
   const payload = {
     id: 1,
-    provider: 'infobip',
+    provider: cleanProvider,
     base_url: cleanBase,
     sender_id: cleanSender,
     updated_by: userId ?? null,
@@ -253,7 +268,7 @@ export async function saveSmsGatewayConfig({ baseUrl, apiKey, senderId, userId }
   } else {
     const existing = await getSmsGatewayConfig();
     if (!existing.data?.has_api_key) {
-      return { error: { message: 'Infobip API Key is required for initial setup.' } };
+      return { error: { message: 'API Key is required for initial setup.' } };
     }
   }
 
@@ -262,6 +277,7 @@ export async function saveSmsGatewayConfig({ baseUrl, apiKey, senderId, userId }
     : await supabase
         .from('sms_gateway_config')
         .update({
+          provider: cleanProvider,
           base_url: cleanBase,
           sender_id: cleanSender,
           updated_by: userId ?? null,
@@ -273,7 +289,10 @@ export async function saveSmsGatewayConfig({ baseUrl, apiKey, senderId, userId }
 
   await writeAuditLog({
     userId: userId ?? null,
-    action: `Updated Infobip SMS Gateway configuration (Host: ${cleanBase}, Sender: ${cleanSender})`,
+    action:
+      cleanProvider === 'textbee'
+        ? `Updated TextBee Android SMS Gateway configuration${cleanBase ? ` (Device: ${cleanBase})` : ''}`
+        : `Updated Infobip SMS Gateway configuration (Host: ${cleanBase}, Sender: ${cleanSender})`,
     targetTable: 'sms_gateway_config',
     targetId: '1',
   });

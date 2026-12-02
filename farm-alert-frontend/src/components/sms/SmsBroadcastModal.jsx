@@ -242,7 +242,7 @@ export default function SmsBroadcastModal({
             <Phone size={18} weight="duotone" className={styles.gatewayIcon} />
             <div>
               <p className={styles.gatewayTitle}>
-                Infobip SMS Gateway
+                SMS Gateway
                 {accountInfo?.account_name ? ` — ${accountInfo.account_name} (${accountInfo.account_id})` : ''}
               </p>
               <p className={styles.gatewaySub}>
