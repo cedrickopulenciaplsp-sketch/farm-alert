@@ -40,7 +40,7 @@ const PRESET_MESSAGES = {
     distanceKm: 3.4,
     zoneType: 'surveillance',
   }),
-  test: '[FarmAlert CVO] Diagnostic test alert: SMS gateway integration verified for San Pablo City Veterinary Office.',
+  test: '[San Pablo CVO] Official test alert from San Pablo City Veterinary Office (FarmAlert). No reply needed.',
 };
 
 export default function SmsGateway() {
