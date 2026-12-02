@@ -1,0 +1,152 @@
+<mxfile host="app.diagrams.net" modified="2026-12-03T00:52:00.000Z" agent="FarmAlert" version="24.0.0" type="device">
+  <diagram id="block-diagram-admin" name="Block Diagram - Admin">
+    <mxGraphModel dx="920" dy="860" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="820" pageHeight="760" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+
+        <!-- ==================== ROOT NODE (LEFT) ==================== -->
+        <mxCell id="root_login" value="Admin Login&lt;br&gt;(Google OAuth 2.0)" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#1F2937;strokeWidth=1.2;fontColor=#111827;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="30" y="340" width="130" height="52" as="geometry" />
+        </mxCell>
+
+        <!-- ==================== MIDDLE COLUMN: ADMIN MODULES (12 items) ==================== -->
+        <mxCell id="m1" value="Dashboard" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#1F2937;strokeWidth=1.2;fontColor=#111827;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="225" y="30" width="155" height="38" as="geometry" />
+        </mxCell>
+
+        <mxCell id="m2" value="Farm Registry" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#1F2937;strokeWidth=1.2;fontColor=#111827;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="225" y="88" width="155" height="38" as="geometry" />
+        </mxCell>
+
+        <mxCell id="m3" value="Disease Library" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#1F2937;strokeWidth=1.2;fontColor=#111827;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="225" y="146" width="155" height="38" as="geometry" />
+        </mxCell>
+
+        <mxCell id="m4" value="Disease Reports" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#1F2937;strokeWidth=1.2;fontColor=#111827;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="225" y="204" width="155" height="38" as="geometry" />
+        </mxCell>
+
+        <mxCell id="m5" value="Incident Response" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#1F2937;strokeWidth=1.2;fontColor=#111827;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="225" y="262" width="155" height="38" as="geometry" />
+        </mxCell>
+
+        <mxCell id="m6" value="Disease Map" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#1F2937;strokeWidth=1.2;fontColor=#111827;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="225" y="320" width="155" height="38" as="geometry" />
+        </mxCell>
+
+        <mxCell id="m7" value="Biosecurity Compliance" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#1F2937;strokeWidth=1.2;fontColor=#111827;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="225" y="378" width="155" height="38" as="geometry" />
+        </mxCell>
+
+        <mxCell id="m8" value="Barangay Masterlist" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#1F2937;strokeWidth=1.2;fontColor=#111827;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="225" y="436" width="155" height="38" as="geometry" />
+        </mxCell>
+
+        <mxCell id="m9" value="User Accounts" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#1F2937;strokeWidth=1.2;fontColor=#111827;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="225" y="494" width="155" height="38" as="geometry" />
+        </mxCell>
+
+        <mxCell id="m10" value="SMS Gateway&lt;br&gt;(/settings/sms)" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#1F2937;strokeWidth=1.2;fontColor=#111827;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="225" y="552" width="155" height="38" as="geometry" />
+        </mxCell>
+
+        <mxCell id="m11" value="Audit Logs" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#1F2937;strokeWidth=1.2;fontColor=#111827;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="225" y="610" width="155" height="38" as="geometry" />
+        </mxCell>
+
+        <mxCell id="m12" value="Sign Out" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#1F2937;strokeWidth=1.2;fontColor=#111827;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="225" y="668" width="155" height="38" as="geometry" />
+        </mxCell>
+
+        <!-- ==================== RIGHT COLUMN: MODULE DATA / OUTPUTS ==================== -->
+        <mxCell id="d1" value="Situational Overview&lt;br&gt;&amp;amp; Data Analytics" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#1F2937;strokeWidth=1.2;fontColor=#111827;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="445" y="28" width="165" height="42" as="geometry" />
+        </mxCell>
+
+        <mxCell id="d2" value="Farm Profiles, PH Contacts&lt;br&gt;&amp;amp; Change Approvals" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#1F2937;strokeWidth=1.2;fontColor=#111827;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="445" y="86" width="165" height="42" as="geometry" />
+        </mxCell>
+
+        <mxCell id="d3" value="Clinical&lt;br&gt;Reference Data" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#1F2937;strokeWidth=1.2;fontColor=#111827;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="445" y="144" width="165" height="42" as="geometry" />
+        </mxCell>
+
+        <mxCell id="d4" value="Incident &amp;amp;&lt;br&gt;Symptoms Data" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#1F2937;strokeWidth=1.2;fontColor=#111827;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="445" y="202" width="165" height="42" as="geometry" />
+        </mxCell>
+
+        <mxCell id="d5" value="Lab Results &amp;amp;&lt;br&gt;SOP Outbreak Control" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#1F2937;strokeWidth=1.2;fontColor=#111827;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="445" y="260" width="165" height="42" as="geometry" />
+        </mxCell>
+
+        <mxCell id="d6" value="1km &amp;amp; 7km Zones &amp;amp;&lt;br&gt;Admin SMS Broadcast" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#1F2937;strokeWidth=1.2;fontColor=#111827;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="445" y="318" width="165" height="42" as="geometry" />
+        </mxCell>
+
+        <mxCell id="d7" value="Inspection&lt;br&gt;Compliance Data" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#1F2937;strokeWidth=1.2;fontColor=#111827;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="445" y="376" width="165" height="42" as="geometry" />
+        </mxCell>
+
+        <mxCell id="d8" value="San Pablo Brgy&lt;br&gt;Coordinates Data" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#1F2937;strokeWidth=1.2;fontColor=#111827;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="445" y="434" width="165" height="42" as="geometry" />
+        </mxCell>
+
+        <mxCell id="d9" value="RBAC Roles &amp;amp;&lt;br&gt;Account Access Control" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#1F2937;strokeWidth=1.2;fontColor=#111827;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="445" y="492" width="165" height="42" as="geometry" />
+        </mxCell>
+
+        <mxCell id="d10" value="TextBee &amp;amp; Infobip API&lt;br&gt;&amp;amp; SMS Test Console" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#1F2937;strokeWidth=1.2;fontColor=#111827;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="445" y="550" width="165" height="42" as="geometry" />
+        </mxCell>
+
+        <mxCell id="d11" value="System, Profile &amp;amp;&lt;br&gt;SMS Audit Trail Data" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#1F2937;strokeWidth=1.2;fontColor=#111827;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="445" y="608" width="165" height="42" as="geometry" />
+        </mxCell>
+
+        <mxCell id="d12" value="End Session" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#1F2937;strokeWidth=1.2;fontColor=#111827;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="445" y="668" width="165" height="38" as="geometry" />
+        </mxCell>
+
+        <!-- ==================== FAR RIGHT: EXPORT DATA ==================== -->
+        <mxCell id="export_box" value="Export Data (CSV)" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#1F2937;strokeWidth=1.2;fontColor=#111827;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="675" y="204" width="120" height="38" as="geometry" />
+        </mxCell>
+
+        <!-- ==================== TREE ARROWS: LOGIN -> MODULES ==================== -->
+        <mxCell id="lm1" edge="1" parent="1" source="root_login" target="m1" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#1F2937;strokeWidth=1.2;endArrow=block;endFill=1;exitX=1;exitY=0.5;entryX=0;entryY=0.5;"><mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="192" y="366" /><mxPoint x="192" y="49" /></Array></mxGeometry></mxCell>
+        <mxCell id="lm2" edge="1" parent="1" source="root_login" target="m2" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#1F2937;strokeWidth=1.2;endArrow=block;endFill=1;exitX=1;exitY=0.5;entryX=0;entryY=0.5;"><mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="192" y="366" /><mxPoint x="192" y="107" /></Array></mxGeometry></mxCell>
+        <mxCell id="lm3" edge="1" parent="1" source="root_login" target="m3" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#1F2937;strokeWidth=1.2;endArrow=block;endFill=1;exitX=1;exitY=0.5;entryX=0;entryY=0.5;"><mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="192" y="366" /><mxPoint x="192" y="165" /></Array></mxGeometry></mxCell>
+        <mxCell id="lm4" edge="1" parent="1" source="root_login" target="m4" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#1F2937;strokeWidth=1.2;endArrow=block;endFill=1;exitX=1;exitY=0.5;entryX=0;entryY=0.5;"><mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="192" y="366" /><mxPoint x="192" y="223" /></Array></mxGeometry></mxCell>
+        <mxCell id="lm5" edge="1" parent="1" source="root_login" target="m5" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#1F2937;strokeWidth=1.2;endArrow=block;endFill=1;exitX=1;exitY=0.5;entryX=0;entryY=0.5;"><mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="192" y="366" /><mxPoint x="192" y="281" /></Array></mxGeometry></mxCell>
+        <mxCell id="lm6" edge="1" parent="1" source="root_login" target="m6" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#1F2937;strokeWidth=1.2;endArrow=block;endFill=1;exitX=1;exitY=0.5;entryX=0;entryY=0.5;"><mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="192" y="366" /><mxPoint x="192" y="339" /></Array></mxGeometry></mxCell>
+        <mxCell id="lm7" edge="1" parent="1" source="root_login" target="m7" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#1F2937;strokeWidth=1.2;endArrow=block;endFill=1;exitX=1;exitY=0.5;entryX=0;entryY=0.5;"><mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="192" y="366" /><mxPoint x="192" y="397" /></Array></mxGeometry></mxCell>
+        <mxCell id="lm8" edge="1" parent="1" source="root_login" target="m8" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#1F2937;strokeWidth=1.2;endArrow=block;endFill=1;exitX=1;exitY=0.5;entryX=0;entryY=0.5;"><mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="192" y="366" /><mxPoint x="192" y="455" /></Array></mxGeometry></mxCell>
+        <mxCell id="lm9" edge="1" parent="1" source="root_login" target="m9" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#1F2937;strokeWidth=1.2;endArrow=block;endFill=1;exitX=1;exitY=0.5;entryX=0;entryY=0.5;"><mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="192" y="366" /><mxPoint x="192" y="513" /></Array></mxGeometry></mxCell>
+        <mxCell id="lm10" edge="1" parent="1" source="root_login" target="m10" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#1F2937;strokeWidth=1.2;endArrow=block;endFill=1;exitX=1;exitY=0.5;entryX=0;entryY=0.5;"><mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="192" y="366" /><mxPoint x="192" y="571" /></Array></mxGeometry></mxCell>
+        <mxCell id="lm11" edge="1" parent="1" source="root_login" target="m11" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#1F2937;strokeWidth=1.2;endArrow=block;endFill=1;exitX=1;exitY=0.5;entryX=0;entryY=0.5;"><mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="192" y="366" /><mxPoint x="192" y="629" /></Array></mxGeometry></mxCell>
+        <mxCell id="lm12" edge="1" parent="1" source="root_login" target="m12" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#1F2937;strokeWidth=1.2;endArrow=block;endFill=1;exitX=1;exitY=0.5;entryX=0;entryY=0.5;"><mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="192" y="366" /><mxPoint x="192" y="687" /></Array></mxGeometry></mxCell>
+
+        <!-- ==================== MODULES -> DATA ==================== -->
+        <mxCell id="md1" edge="1" parent="1" source="m1" target="d1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#1F2937;strokeWidth=1.2;endArrow=block;endFill=1;exitX=1;exitY=0.5;entryX=0;entryY=0.5;"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="md2" edge="1" parent="1" source="m2" target="d2" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#1F2937;strokeWidth=1.2;endArrow=block;endFill=1;exitX=1;exitY=0.5;entryX=0;entryY=0.5;"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="md3" edge="1" parent="1" source="m3" target="d3" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#1F2937;strokeWidth=1.2;endArrow=block;endFill=1;exitX=1;exitY=0.5;entryX=0;entryY=0.5;"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="md4" edge="1" parent="1" source="m4" target="d4" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#1F2937;strokeWidth=1.2;endArrow=block;endFill=1;exitX=1;exitY=0.5;entryX=0;entryY=0.5;"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="md5" edge="1" parent="1" source="m5" target="d5" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#1F2937;strokeWidth=1.2;endArrow=block;endFill=1;exitX=1;exitY=0.5;entryX=0;entryY=0.5;"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="md6" edge="1" parent="1" source="m6" target="d6" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#1F2937;strokeWidth=1.2;endArrow=block;endFill=1;exitX=1;exitY=0.5;entryX=0;entryY=0.5;"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="md7" edge="1" parent="1" source="m7" target="d7" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#1F2937;strokeWidth=1.2;endArrow=block;endFill=1;exitX=1;exitY=0.5;entryX=0;entryY=0.5;"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="md8" edge="1" parent="1" source="m8" target="d8" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#1F2937;strokeWidth=1.2;endArrow=block;endFill=1;exitX=1;exitY=0.5;entryX=0;entryY=0.5;"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="md9" edge="1" parent="1" source="m9" target="d9" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#1F2937;strokeWidth=1.2;endArrow=block;endFill=1;exitX=1;exitY=0.5;entryX=0;entryY=0.5;"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="md10" edge="1" parent="1" source="m10" target="d10" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#1F2937;strokeWidth=1.2;endArrow=block;endFill=1;exitX=1;exitY=0.5;entryX=0;entryY=0.5;"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="md11" edge="1" parent="1" source="m11" target="d11" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#1F2937;strokeWidth=1.2;endArrow=block;endFill=1;exitX=1;exitY=0.5;entryX=0;entryY=0.5;"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="md12" edge="1" parent="1" source="m12" target="d12" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#1F2937;strokeWidth=1.2;endArrow=block;endFill=1;exitX=1;exitY=0.5;entryX=0;entryY=0.5;"><mxGeometry relative="1" as="geometry" /></mxCell>
+
+        <!-- ==================== CONVERGENCE ARROWS: DATA -> EXPORT DATA ==================== -->
+        <mxCell id="ex1" edge="1" parent="1" source="d2" target="export_box" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#1F2937;strokeWidth=1.2;endArrow=block;endFill=1;exitX=1;exitY=0.5;entryX=0;entryY=0.5;"><mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="642" y="107" /><mxPoint x="642" y="223" /></Array></mxGeometry></mxCell>
+        <mxCell id="ex2" edge="1" parent="1" source="d4" target="export_box" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#1F2937;strokeWidth=1.2;endArrow=block;endFill=1;exitX=1;exitY=0.5;entryX=0;entryY=0.5;"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="ex3" edge="1" parent="1" source="d7" target="export_box" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#1F2937;strokeWidth=1.2;endArrow=block;endFill=1;exitX=1;exitY=0.5;entryX=0;entryY=0.5;"><mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="642" y="397" /><mxPoint x="642" y="223" /></Array></mxGeometry></mxCell>
+
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

@@ -55,7 +55,7 @@
         <mxCell id="s_gis" parent="lane_system" style="rounded=1;whiteSpace=wrap;html=1;arcSize=8;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=12;spacing=4;" value="Compute 1km Quarantine &amp;amp; 7km&lt;br&gt;Surveillance Zones (Haversine GIS)&lt;br&gt;&amp;amp; Flag Exposed Neighbor Farms" vertex="1">
           <mxGeometry height="68" width="280" x="50" y="365" as="geometry" />
         </mxCell>
-        <mxCell id="s_sms" parent="lane_system" style="rounded=1;whiteSpace=wrap;html=1;arcSize=8;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=12;spacing=4;" value="Transmit Emergency SMS via&lt;br&gt;Vercel Serverless Proxy &amp;amp; Semaphore API;&lt;br&gt;Record Dispatch in Audit Logs" vertex="1">
+        <mxCell id="s_sms" parent="lane_system" style="rounded=1;whiteSpace=wrap;html=1;arcSize=8;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=12;spacing=4;" value="Transmit Emergency SMS via&lt;br&gt;Vercel Proxy &amp;amp; TextBee / Infobip API;&lt;br&gt;Record Dispatch in Audit Logs" vertex="1">
           <mxGeometry height="68" width="280" x="50" y="585" as="geometry" />
         </mxCell>
         <mxCell id="s_stream" parent="lane_system" style="rounded=1;whiteSpace=wrap;html=1;arcSize=8;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=12;spacing=4;" value="Stream Real-Time Geospatial Tracking,&lt;br&gt;Farmer Portal Proximity Banners &amp;amp;&lt;br&gt;Biosecurity Compliance Metrics" vertex="1">

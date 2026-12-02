@@ -39,7 +39,7 @@
         <mxCell id="ext_supa" parent="1" style="shape=cylinder3;whiteSpace=wrap;html=1;boundedLbl=1;backgroundOutline=1;size=14;fillColor=#d5e8d4;strokeColor=#82b366;strokeWidth=1.2;fontSize=12;spacingTop=6;spacing=4;" value="&lt;b&gt;Supabase DB (Cloud Storage)&lt;/b&gt;&lt;br&gt;&lt;font style=&quot;font-size:11px;&quot;&gt;PostgreSQL, Google OAuth &amp;amp; Realtime&lt;/font&gt;" vertex="1">
           <mxGeometry height="84" width="230" x="245" y="420" as="geometry" />
         </mxCell>
-        <mxCell id="ext_sema" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;strokeWidth=1.2;fontSize=12;spacing=4;" value="&lt;b&gt;Semaphore API&lt;/b&gt;&lt;br&gt;&lt;font style=&quot;font-size:11px;&quot;&gt;SMS Gateway v4&lt;/font&gt;" vertex="1">
+        <mxCell id="ext_sema" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;strokeWidth=1.2;fontSize=12;spacing=4;" value="&lt;b&gt;SMS Gateway APIs&lt;/b&gt;&lt;br&gt;&lt;font style=&quot;font-size:11px;&quot;&gt;TextBee (SIM) &amp;amp; Infobip&lt;/font&gt;" vertex="1">
           <mxGeometry height="72" width="145" x="710" y="265" as="geometry" />
         </mxCell>
         <mxCell id="ext_telco" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;strokeWidth=1.2;fontSize=12;spacing=4;" value="&lt;b&gt;PH Telco Networks&lt;/b&gt;&lt;br&gt;&lt;font style=&quot;font-size:11px;&quot;&gt;Globe / Smart / Dito&lt;/font&gt;" vertex="1">

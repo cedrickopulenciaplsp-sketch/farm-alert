@@ -68,11 +68,11 @@
           <mxGeometry x="445" y="28" width="155" height="42" as="geometry" />
         </mxCell>
 
-        <mxCell id="d2" value="5-Tier Proximity&lt;br&gt;Advisories &amp;amp; Reports" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#1F2937;strokeWidth=1.2;fontColor=#111827;fontSize=11;" vertex="1" parent="1">
+        <mxCell id="d2" value="5-Tier Proximity, Reports&lt;br&gt;&amp;amp; Profile Update Requests" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#1F2937;strokeWidth=1.2;fontColor=#111827;fontSize=11;" vertex="1" parent="1">
           <mxGeometry x="445" y="86" width="155" height="42" as="geometry" />
         </mxCell>
 
-        <mxCell id="d3" value="Farm Profiles &amp;amp;&lt;br&gt;PH Contact Data" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#1F2937;strokeWidth=1.2;fontColor=#111827;fontSize=11;" vertex="1" parent="1">
+        <mxCell id="d3" value="Farm Profiles, Contacts&lt;br&gt;&amp;amp; Change Approvals" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#1F2937;strokeWidth=1.2;fontColor=#111827;fontSize=11;" vertex="1" parent="1">
           <mxGeometry x="445" y="144" width="155" height="42" as="geometry" />
         </mxCell>
 
@@ -104,7 +104,7 @@
           <mxGeometry x="445" y="550" width="155" height="42" as="geometry" />
         </mxCell>
 
-        <mxCell id="d11" value="Semaphore v4 API &amp;amp;&lt;br&gt;SMS Test Console" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#1F2937;strokeWidth=1.2;fontColor=#111827;fontSize=11;" vertex="1" parent="1">
+        <mxCell id="d11" value="TextBee &amp;amp; Infobip API&lt;br&gt;&amp;amp; SMS Test Console" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#1F2937;strokeWidth=1.2;fontColor=#111827;fontSize=11;" vertex="1" parent="1">
           <mxGeometry x="445" y="608" width="155" height="42" as="geometry" />
         </mxCell>
 

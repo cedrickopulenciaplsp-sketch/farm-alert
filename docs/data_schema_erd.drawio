@@ -1,6 +1,6 @@
 <mxfile host="app.diagrams.net" modified="2026-12-01T00:40:00.000Z" agent="FarmAlert" version="24.0.0" type="device">
   <diagram id="data-schema-erd" name="Fig 3.6 - Data Schema (ERD)">
-    <mxGraphModel dx="1300" dy="900" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1180" pageHeight="820" math="0" shadow="0">
+    <mxGraphModel dx="1300" dy="900" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1180" pageHeight="980" math="0" shadow="0">
       <root>
         <mxCell id="0" />
         <mxCell id="1" parent="0" />
@@ -74,33 +74,49 @@
           <mxGeometry y="28" width="440" height="168" as="geometry" />
         </mxCell>
 
+        <!-- ==================== TABLE 9: FARM_PROFILE_CHANGE_REQUESTS (Migration 042) ==================== -->
+        <mxCell id="t_change_req" value="FARM_PROFILE_CHANGE_REQUESTS" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=28;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=1;marginBottom=0;fillColor=#FEF3C7;strokeColor=#D97706;fontColor=#78350F;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="700" y="595" width="440" height="176" as="geometry" />
+        </mxCell>
+        <mxCell id="t_change_req_c" value="PK  request_id (UUID)&#xa;FK  farm_id (UUID)&#xa;FK  requested_by / reviewed_by (UUID)&#xa;     requested_changes / previous_values (JSONB)&#xa;     reason (TEXT)&#xa;     status (Pending / Approved / Rejected)" style="text;strokeColor=none;fillColor=#FFFFFF;align=left;verticalAlign=top;spacingLeft=8;spacingTop=6;overflow=hidden;rotatable=0;fontSize=11;fontColor=#111827;" vertex="1" parent="t_change_req">
+          <mxGeometry y="28" width="440" height="148" as="geometry" />
+        </mxCell>
+
+        <!-- ==================== TABLE 10: SMS_GATEWAY_CONFIG (Migration 043) ==================== -->
+        <mxCell id="t_sms_cfg" value="SMS_GATEWAY_CONFIG (Admin-Only RLS)" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=28;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=1;marginBottom=0;fillColor=#FEE2E2;strokeColor=#B91C1C;fontColor=#7F1D1D;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="700" y="795" width="440" height="148" as="geometry" />
+        </mxCell>
+        <mxCell id="t_sms_cfg_c" value="PK  id (SMALLINT = 1)&#xa;     provider (textbee / infobip)&#xa;     base_url (Device ID or Infobip Host)&#xa;     api_key (TEXT, Admin-only RLS)&#xa;     sender_id (VARCHAR) / updated_by (FK)" style="text;strokeColor=none;fillColor=#FFFFFF;align=left;verticalAlign=top;spacingLeft=8;spacingTop=6;overflow=hidden;rotatable=0;fontSize=11;fontColor=#111827;" vertex="1" parent="t_sms_cfg">
+          <mxGeometry y="28" width="440" height="120" as="geometry" />
+        </mxCell>
+
         <!-- ==================== ERD RELATIONSHIPS (Crow's Foot) ==================== -->
-        <!-- BARANGAYS 1--N FARMS -->
+        <!-- BARANGAYS 1 to N FARMS -->
         <mxCell id="r1" value="1 : N" edge="1" parent="1" source="t_brgy" target="t_farms" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#374151;strokeWidth=1.4;startArrow=ERmandOne;endArrow=ERmany;fontSize=11;fontStyle=1;labelBackgroundColor=#FFFFFF;">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
 
-        <!-- FARMS 1--N USERS (Linked Farmer) -->
+        <!-- FARMS 1 to N USERS (Linked Farmer) -->
         <mxCell id="r2" value="1 : N" edge="1" parent="1" source="t_farms" target="t_users" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#374151;strokeWidth=1.4;startArrow=ERzeroToOne;endArrow=ERmany;fontSize=11;fontStyle=1;labelBackgroundColor=#FFFFFF;">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
 
-        <!-- FARMS 1--N DISEASE_REPORTS -->
+        <!-- FARMS 1 to N DISEASE_REPORTS -->
         <mxCell id="r3" value="1 : N" edge="1" parent="1" source="t_farms" target="t_reports" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#374151;strokeWidth=1.4;startArrow=ERmandOne;endArrow=ERmany;fontSize=11;fontStyle=1;labelBackgroundColor=#FFFFFF;">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
 
-        <!-- DISEASES 1--N DISEASE_REPORTS -->
+        <!-- DISEASES 1 to N DISEASE_REPORTS -->
         <mxCell id="r4" value="1 : N" edge="1" parent="1" source="t_diseases" target="t_reports" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#374151;strokeWidth=1.4;startArrow=ERmandOne;endArrow=ERmany;fontSize=11;fontStyle=1;labelBackgroundColor=#FFFFFF;">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
 
-        <!-- DISEASES 1--N OUTBREAK_ALERTS -->
+        <!-- DISEASES 1 to N OUTBREAK_ALERTS -->
         <mxCell id="r5" value="1 : N" edge="1" parent="1" source="t_diseases" target="t_outbreaks" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#374151;strokeWidth=1.4;startArrow=ERmandOne;endArrow=ERmany;fontSize=11;fontStyle=1;labelBackgroundColor=#FFFFFF;">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
 
-        <!-- FARMS 1--N COMPLIANCE_LOGS -->
+        <!-- FARMS 1 to N COMPLIANCE_LOGS -->
         <mxCell id="r6" value="1 : N" edge="1" parent="1" source="t_farms" target="t_comp" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#374151;strokeWidth=1.4;startArrow=ERmandOne;endArrow=ERmany;fontSize=11;fontStyle=1;labelBackgroundColor=#FFFFFF;exitX=0.88;exitY=1;exitDx=0;exitDy=0;entryX=0.92;entryY=0;entryDx=0;entryDy=0;">
           <mxGeometry relative="1" as="geometry">
             <Array as="points">
@@ -111,9 +127,29 @@
           </mxGeometry>
         </mxCell>
 
-        <!-- USERS 1--N AUDIT_LOGS -->
+        <!-- USERS 1 to N AUDIT_LOGS -->
         <mxCell id="r7" value="1 : N (Logs SMS &amp; Admin Actions)" edge="1" parent="1" source="t_users" target="t_audit" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#D97706;strokeWidth=1.6;startArrow=ERmandOne;endArrow=ERmany;fontSize=11;fontStyle=1;fontColor=#B45309;labelBackgroundColor=#FFFFFF;">
           <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- FARMS 1 to N FARM_PROFILE_CHANGE_REQUESTS -->
+        <mxCell id="r8" value="1 : N" edge="1" parent="1" source="t_farms" target="t_change_req" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#D97706;strokeWidth=1.4;startArrow=ERmandOne;endArrow=ERmany;fontSize=11;fontStyle=1;labelBackgroundColor=#FFFFFF;">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="665" y="210" />
+              <mxPoint x="665" y="683" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+
+        <!-- USERS 1 to N SMS_GATEWAY_CONFIG -->
+        <mxCell id="r9" value="1 : 1 (Admin Config)" edge="1" parent="1" source="t_users" target="t_sms_cfg" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#B91C1C;strokeWidth=1.3;dashed=1;startArrow=ERzeroToOne;endArrow=ERzeroToOne;fontSize=10;fontStyle=1;labelBackgroundColor=#FFFFFF;">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1160" y="188" />
+              <mxPoint x="1160" y="869" />
+            </Array>
+          </mxGeometry>
         </mxCell>
 
       </root>
