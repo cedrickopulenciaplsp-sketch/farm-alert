@@ -53,7 +53,22 @@ export default function SmsGateway() {
   const [messageInput, setMessageInput] = useState(PRESET_MESSAGES.quarantine);
   const [sending, setSending] = useState(false);
   const [sendError, setSendError] = useState('');
-  const [dispatchLog, setDispatchLog] = useState([]);
+  const [dispatchLog, setDispatchLog] = useState(() => {
+    try {
+      const saved = localStorage.getItem('farmalert_sms_dispatch_log');
+      return saved ? JSON.parse(saved) : [];
+    } catch {
+      return [];
+    }
+  });
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('farmalert_sms_dispatch_log', JSON.stringify(dispatchLog.slice(0, 25)));
+    } catch {
+      // ignore storage quota errors
+    }
+  }, [dispatchLog]);
 
   // Admin-only Infobip configuration state (stored in Supabase sms_gateway_config)
   const [cfgBaseUrl, setCfgBaseUrl] = useState('');
