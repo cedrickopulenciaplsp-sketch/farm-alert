@@ -40,7 +40,7 @@ const PRESET_MESSAGES = {
     distanceKm: 3.4,
     zoneType: 'surveillance',
   }),
-  test: '[San Pablo CVO] Official test alert from San Pablo City Veterinary Office (FarmAlert). No reply needed.',
+  test: '[San Pablo City Veterinary Office] Official test alert via FarmAlert. No reply needed.',
 };
 
 export default function SmsGateway() {

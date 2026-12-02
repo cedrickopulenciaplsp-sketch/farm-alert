@@ -77,8 +77,8 @@ export function buildBufferZoneSms({
   distanceKm = null,
   zoneType = 'surveillance',
 }) {
-  const safeDisease = sanitizeGsmText(diseaseName).slice(0, 26) || 'Disease';
-  const safeFarm = sanitizeGsmText(farmName).slice(0, 26) || 'your farm';
+  const safeDisease = sanitizeGsmText(diseaseName).slice(0, 24) || 'Disease';
+  const safeFarm = sanitizeGsmText(farmName).slice(0, 22) || 'your farm';
   const distText =
     typeof distanceKm === 'number' && !Number.isNaN(distanceKm)
       ? `${distanceKm.toFixed(1)}km`
@@ -88,8 +88,8 @@ export function buildBufferZoneSms({
 
   const msg =
     zoneType === 'quarantine'
-      ? `[San Pablo CVO] EMERGENCY: ${safeDisease} ${distText} from ${safeFarm}. Strict quarantine active. Hold transport. Verify in FarmAlert.`
-      : `[San Pablo CVO] ADVISORY: ${safeDisease} ${distText} from ${safeFarm}. 7km surveillance active. Monitor stock & biosecurity. Verify in FarmAlert.`;
+      ? `[San Pablo City Veterinary Office] EMERGENCY: ${safeDisease} ${distText} from ${safeFarm}. Strict quarantine. Hold transport. Check FarmAlert.`
+      : `[San Pablo City Veterinary Office] ADVISORY: ${safeDisease} ${distText} from ${safeFarm}. 7km surveillance. Monitor stock. Check FarmAlert.`;
 
   if (msg.length <= MAX_SINGLE_SMS_CHARS) return msg;
   return msg.slice(0, MAX_SINGLE_SMS_CHARS - 3) + '...';
