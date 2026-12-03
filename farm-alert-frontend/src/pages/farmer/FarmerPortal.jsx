@@ -44,6 +44,7 @@ export default function FarmerPortal() {
   const [loading, setLoading]           = useState(true);
   const [reportModalOpen, setReportModalOpen] = useState(false);
   const [changeModalOpen, setChangeModalOpen] = useState(false);
+  const [activeTab, setActiveTab]             = useState('overview');
   const [installPrompt, setInstallPrompt]     = useState(() => window.__deferredPwaPrompt || null);
   const [isStandalone, setIsStandalone]       = useState(
     () => window.matchMedia?.('(display-mode: standalone)').matches || window.navigator.standalone === true
@@ -406,7 +407,7 @@ export default function FarmerPortal() {
         </div>
       )}
 
-      {/* ── Task 4.2: My Farm Dossier & Biosecurity Status Card ──────────── */}
+      {/* ── Main Content: Unlinked Notice OR Tabbed Overview / Farm Profile ─ */}
       {!selectedFarm ? (
         <Card>
           <Card.Body>
@@ -422,272 +423,304 @@ export default function FarmerPortal() {
           </Card.Body>
         </Card>
       ) : (
-        <div className={styles.topGrid}>
-          <Card>
-            <Card.Header title="My Farm Profile">
-              <Button
-                id="farmer-request-update-btn"
-                variant="secondary"
-                size="sm"
-                onClick={() => setChangeModalOpen(true)}
-              >
-                <Edit2 size={14} weight="duotone" />
-                Request Update
-              </Button>
-            </Card.Header>
-            <Card.Body>
-              <div className={styles.dossierGrid}>
-                <div className={styles.dossierItem}>
-                  <span className={styles.dossierLabel}>Farm Name</span>
-                  <span className={styles.dossierValue}>{selectedFarm.farm_name}</span>
-                </div>
-                <div className={styles.dossierItem}>
-                  <span className={styles.dossierLabel}>Barangay</span>
-                  <span className={styles.dossierValue}>
-                    <MapPin size={13} style={{ display: 'inline', marginRight: 4, color: 'var(--color-brand)' }} />
-                    {selectedFarm.barangay_name}
-                  </span>
-                </div>
-                <div className={styles.dossierItem}>
-                  <span className={styles.dossierLabel}>Livestock Raised</span>
-                  <span className={styles.dossierValue}>{selectedFarm.livestock_type_name || 'Livestock'}</span>
-                </div>
-                <div className={styles.dossierItem}>
-                  <span className={styles.dossierLabel}>Registered Head Count</span>
-                  <span className={styles.dossierValue}>{selectedFarm.head_count ?? 0} heads</span>
-                </div>
-                <div className={styles.dossierItem} style={{ gridColumn: '1 / -1' }}>
-                  <span className={styles.dossierLabel}>Registered Mobile (SMS Alerts)</span>
-                  <span className={styles.dossierValue}>
-                    <Phone size={13} style={{ display: 'inline', marginRight: 4, color: 'var(--color-brand)' }} />
-                    {selectedFarm.contact_number || 'Not registered — click Request Update to add'}
-                  </span>
-                </div>
-              </div>
-
-              {changeRequests.length > 0 && (
-                <div className={styles.changeReqListBox}>
-                  <div className={styles.changeReqHeader}>
-                    <Clock size={14} weight="duotone" />
-                    <span>Profile Change Requests ({changeRequests.length})</span>
-                  </div>
-                  <ul className={styles.changeReqList}>
-                    {changeRequests.slice(0, 3).map((req) => {
-                      const diffs = getChangeDiffItems(req.requested_changes, req.previous_values);
-                      const statusCls =
-                        req.status === 'Approved'
-                          ? styles.bioCompliant
-                          : req.status === 'Rejected'
-                          ? styles.bioNonCompliant
-                          : styles.bioPending;
-                      return (
-                        <li key={req.request_id} className={styles.changeReqItem}>
-                          <div className={styles.changeReqTop}>
-                            <span className={`${styles.changeReqBadge} ${statusCls}`}>
-                              {req.status}
-                            </span>
-                            <span className={styles.changeReqDate}>
-                              {new Date(req.created_at).toLocaleDateString('en-PH', {
-                                month: 'short',
-                                day: 'numeric',
-                                year: 'numeric',
-                              })}
-                            </span>
-                          </div>
-                          <p className={styles.changeReqDiff}>
-                            {diffs.map((d) => `${d.label}: ${d.from} -> ${d.to}`).join(' | ')}
-                          </p>
-                          <p className={styles.changeReqReason}>Reason: {req.reason}</p>
-                          {req.admin_notes && (
-                            <p className={styles.changeReqAdminNote}>CVO Note: {req.admin_notes}</p>
-                          )}
-                        </li>
-                      );
-                    })}
-                  </ul>
-                </div>
+        <>
+          <div className={styles.portalTabs} role="tablist" aria-label="Farmer portal sections">
+            <button
+              type="button"
+              id="farmer-tab-overview"
+              role="tab"
+              aria-selected={activeTab === 'overview'}
+              className={`${styles.portalTabBtn} ${activeTab === 'overview' ? styles.portalTabActive : ''}`}
+              onClick={() => setActiveTab('overview')}
+            >
+              Overview &amp; Analytics
+              <span className={styles.portalTabCount}>{myReports.length}</span>
+            </button>
+            <button
+              type="button"
+              id="farmer-tab-profile"
+              role="tab"
+              aria-selected={activeTab === 'profile'}
+              className={`${styles.portalTabBtn} ${activeTab === 'profile' ? styles.portalTabActive : ''}`}
+              onClick={() => setActiveTab('profile')}
+            >
+              My Farm Profile
+              {changeRequests.some((r) => r.status === 'Pending') && (
+                <span className={styles.portalTabCountWarn}>Pending</span>
               )}
-            </Card.Body>
-          </Card>
+            </button>
+          </div>
 
-          <Card>
-            <Card.Header title="Biosecurity & Quarantine Status" />
-            <Card.Body className={styles.bioStatusBox}>
-              <div>
-                <span className={`${styles.bioBadge} ${bioCls}`}>
-                  <ShieldCheck size={16} weight="duotone" />
-                  Biosecurity: {bioStatus}
-                </span>
-                <p style={{ fontSize: '0.82rem', color: 'var(--color-text-secondary)', marginTop: '0.6rem', lineHeight: 1.5 }}>
-                  {latestCompliance?.notes
-                    ? `Latest CVO Inspector Note: "${latestCompliance.notes}"`
-                    : 'Regularly maintain perimeter fencing, footbaths, and visitor logbooks as required by the San Pablo City Veterinary Office.'}
-                </p>
-              </div>
-              <div style={{ fontSize: '12px', color: 'var(--color-text-muted)', borderTop: '1px solid var(--color-border)', paddingTop: '0.5rem', display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
-                <span>Holding Status:</span>
-                <strong style={{ color: holdingStatusColor }}>{holdingStatusLabel}</strong>
-              </div>
-            </Card.Body>
-          </Card>
-        </div>
-      )}
+          {activeTab === 'overview' ? (
+            <>
+              {/* Analytics right at the top below the advisory & report button */}
+              <FarmerAnalytics
+                farm={selectedFarm}
+                myReports={myReports}
+                outbreaks={outbreaks}
+                latestCompliance={latestCompliance}
+              />
 
-      {/* ── Farm Health & Anonymized Area Analytics ───────────────────────── */}
-      {selectedFarm && (
-        <FarmerAnalytics
-          farm={selectedFarm}
-          myReports={myReports}
-          outbreaks={outbreaks}
-          latestCompliance={latestCompliance}
-        />
-      )}
+              {/* Live Disease Reports Tracker */}
+              <Card>
+                <Card.Header title={`My Submitted Disease Reports (${myReports.length})`} />
+                <Card.Body>
+                  {myReports.length === 0 ? (
+                    <div style={{ textAlign: 'center', padding: '2rem 1rem', color: 'var(--color-text-muted)' }}>
+                      <ClipboardList size={32} style={{ margin: '0 auto 0.5rem', opacity: 0.6 }} />
+                      <p style={{ fontWeight: 600, color: 'var(--color-text-primary)', marginBottom: 4 }}>
+                        No disease reports submitted for {selectedFarm?.farm_name}
+                      </p>
+                      <p style={{ fontSize: '0.85rem' }}>
+                        If you notice sick animals or unusual mortalities, click <strong>+ Report Sick Animals</strong> above to alert CVO inspectors immediately.
+                      </p>
+                    </div>
+                  ) : (
+                    <div className={styles.trackerList}>
+                      {myReports.map((report) => {
+                        // Match corresponding outbreak alert for this farm + disease
+                        const linkedAlert = outbreaks.find(
+                          (o) =>
+                            (o.report_id && o.report_id === report.report_id) ||
+                            (o.farm_id === report.farm_id && o.disease_id === report.disease_id)
+                        );
 
-      {/* ── Task 4.4: My Reports Live Tracker (4-Step Timeline) ──────────── */}
-      <Card>
-        <Card.Header title={`My Submitted Disease Reports (${myReports.length})`} />
-        <Card.Body>
-          {myReports.length === 0 ? (
-            <div style={{ textAlign: 'center', padding: '2rem 1rem', color: 'var(--color-text-muted)' }}>
-              <ClipboardList size={32} style={{ margin: '0 auto 0.5rem', opacity: 0.6 }} />
-              <p style={{ fontWeight: 600, color: 'var(--color-text-primary)', marginBottom: 4 }}>
-                No disease reports submitted for {selectedFarm?.farm_name}
-              </p>
-              <p style={{ fontSize: '0.85rem' }}>
-                If you notice sick animals or unusual mortalities, click <strong>+ Report Sick Animals</strong> above to alert CVO inspectors immediately.
-              </p>
-            </div>
-          ) : (
-            <div className={styles.trackerList}>
-              {myReports.map((report) => {
-                // Match corresponding outbreak alert for this farm + disease
-                const linkedAlert = outbreaks.find(
-                  (o) =>
-                    (o.report_id && o.report_id === report.report_id) ||
-                    (o.farm_id === report.farm_id && o.disease_id === report.disease_id)
-                );
+                        const isResolved     = report.status === 'Resolved' || linkedAlert?.status === 'Resolved' || linkedAlert?.lab_result === 'Negative';
+                        const hasBloodSample = Boolean(linkedAlert?.blood_sample_taken_date) || linkedAlert?.status === 'Acknowledged' || isResolved;
+                        const labResult      = linkedAlert?.lab_result || (isResolved ? 'Negative' : 'Pending');
 
-                const isResolved     = report.status === 'Resolved' || linkedAlert?.status === 'Resolved' || linkedAlert?.lab_result === 'Negative';
-                const hasBloodSample = Boolean(linkedAlert?.blood_sample_taken_date) || linkedAlert?.status === 'Acknowledged' || isResolved;
-                const labResult      = linkedAlert?.lab_result || (isResolved ? 'Negative' : 'Pending');
+                        const parsedDiff = parseDiffDiagFromNotes(report.additional_notes);
+                        const presumptiveDisease =
+                          parsedDiff.presumptiveDisease ||
+                          (linkedAlert?.presumptive_disease_name && linkedAlert.presumptive_disease_name !== report.disease_name
+                            ? linkedAlert.presumptive_disease_name
+                            : null);
+                        const labRef = parsedDiff.labRef || linkedAlert?.lab_reference || null;
 
-                const parsedDiff = parseDiffDiagFromNotes(report.additional_notes);
-                const presumptiveDisease =
-                  parsedDiff.presumptiveDisease ||
-                  (linkedAlert?.presumptive_disease_name && linkedAlert.presumptive_disease_name !== report.disease_name
-                    ? linkedAlert.presumptive_disease_name
-                    : null);
-                const labRef = parsedDiff.labRef || linkedAlert?.lab_reference || null;
+                        const dateStr = report.date_reported
+                          ? new Date(report.date_reported).toLocaleDateString('en-PH', {
+                              year: 'numeric', month: 'short', day: 'numeric',
+                            })
+                          : '—';
 
-                const dateStr = report.date_reported
-                  ? new Date(report.date_reported).toLocaleDateString('en-PH', {
-                      year: 'numeric', month: 'short', day: 'numeric',
-                    })
-                  : '—';
+                        return (
+                          <div key={report.report_id} className={styles.trackerCard}>
+                            <div className={styles.trackerHeader}>
+                              <div>
+                                <h3 className={styles.trackerDisease}>{report.disease_name}</h3>
+                                {presumptiveDisease && presumptiveDisease !== report.disease_name && (
+                                  <div style={{ fontSize: '0.775rem', color: 'var(--color-brand)', fontWeight: 600, marginTop: '2px' }}>
+                                    RADDL Differential Diagnosis: Originally reported as Suspected {presumptiveDisease}
+                                    {labRef ? ` (Ref: ${labRef})` : ''}
+                                  </div>
+                                )}
+                                <span className={styles.trackerMeta}>
+                                  Reported {dateStr} · <strong>{report.animals_affected ?? 0} sick</strong>
+                                  {Number(report.mortalities) > 0 ? ` · ${report.mortalities} dead` : ''}
+                                </span>
+                              </div>
+                              <span
+                                className={`${styles.bioBadge} ${
+                                  isResolved
+                                    ? styles.bioCompliant
+                                    : labResult === 'Positive'
+                                    ? styles.bioNonCompliant
+                                    : styles.bioPending
+                                }`}
+                              >
+                                {isResolved
+                                  ? 'Cleared / Resolved'
+                                  : labResult === 'Positive'
+                                  ? 'Confirmed Positive (Quarantine)'
+                                  : hasBloodSample
+                                  ? 'Inspector Dispatched / Lab Testing'
+                                  : 'Received by CVO'}
+                              </span>
+                            </div>
 
-                return (
-                  <div key={report.report_id} className={styles.trackerCard}>
-                    <div className={styles.trackerHeader}>
-                      <div>
-                        <h3 className={styles.trackerDisease}>{report.disease_name}</h3>
-                        {presumptiveDisease && presumptiveDisease !== report.disease_name && (
-                          <div style={{ fontSize: '0.775rem', color: 'var(--color-brand)', fontWeight: 600, marginTop: '2px' }}>
-                            RADDL Differential Diagnosis: Originally reported as Suspected {presumptiveDisease}
-                            {labRef ? ` (Ref: ${labRef})` : ''}
+                            {/* 4-Step Live Progress Stepper */}
+                            <div className={styles.stepperGrid}>
+                              {/* Step 1 */}
+                              <div className={`${styles.stepBox} ${styles.stepDone}`}>
+                                <span className={styles.stepNum}>Step 1</span>
+                                <span className={styles.stepTitle}>Report Submitted</span>
+                                <span className={styles.stepSub}>Received by CVO ({dateStr})</span>
+                              </div>
+
+                              {/* Step 2 */}
+                              <div className={`${styles.stepBox} ${hasBloodSample ? styles.stepDone : styles.stepActive}`}>
+                                <span className={styles.stepNum}>Step 2</span>
+                                <span className={styles.stepTitle}>Blood Sampling</span>
+                                <span className={styles.stepSub}>
+                                  {linkedAlert?.blood_sample_taken_date
+                                    ? `Sampled on ${linkedAlert.blood_sample_taken_date}`
+                                    : hasBloodSample
+                                    ? 'Inspector Acknowledged'
+                                    : 'Awaiting Inspector Dispatch'}
+                                </span>
+                              </div>
+
+                              {/* Step 3 */}
+                              <div
+                                className={`${styles.stepBox} ${
+                                  labResult === 'Positive'
+                                    ? styles.stepAlert
+                                    : labResult === 'Negative'
+                                    ? styles.stepDone
+                                    : hasBloodSample
+                                    ? styles.stepActive
+                                    : ''
+                                }`}
+                              >
+                                <span className={styles.stepNum}>Step 3</span>
+                                <span className={styles.stepTitle}>
+                                  <Flask size={13} style={{ display: 'inline', marginRight: 3 }} />
+                                  Lab Result: {labResult}
+                                </span>
+                                <span className={styles.stepSub}>
+                                  {labResult === 'Positive'
+                                    ? '1km/7km Quarantine Active'
+                                    : labResult === 'Negative'
+                                    ? 'Negative — No Infection'
+                                    : 'Laboratory analysis in progress'}
+                                </span>
+                              </div>
+
+                              {/* Step 4 */}
+                              <div className={`${styles.stepBox} ${isResolved ? styles.stepDone : ''}`}>
+                                <span className={styles.stepNum}>Step 4</span>
+                                <span className={styles.stepTitle}>
+                                  {isResolved ? 'Resolved & Cleared' : 'Final Resolution'}
+                                </span>
+                                <span className={styles.stepSub}>
+                                  {isResolved
+                                    ? 'Alert lifted by City Veterinarian'
+                                    : 'Pending City Veterinarian clearance'}
+                                </span>
+                              </div>
+                            </div>
                           </div>
-                        )}
-                        <span className={styles.trackerMeta}>
-                          Reported {dateStr} · <strong>{report.animals_affected ?? 0} sick</strong>
-                          {Number(report.mortalities) > 0 ? ` · ${report.mortalities} dead` : ''}
-                        </span>
-                      </div>
-                      <span
-                        className={`${styles.bioBadge} ${
-                          isResolved
-                            ? styles.bioCompliant
-                            : labResult === 'Positive'
-                            ? styles.bioNonCompliant
-                            : styles.bioPending
-                        }`}
-                      >
-                        {isResolved
-                          ? 'Cleared / Resolved'
-                          : labResult === 'Positive'
-                          ? 'Confirmed Positive (Quarantine)'
-                          : hasBloodSample
-                          ? 'Inspector Dispatched / Lab Testing'
-                          : 'Received by CVO'}
+                        );
+                      })}
+                    </div>
+                  )}
+                </Card.Body>
+              </Card>
+            </>
+          ) : (
+            /* Separate My Farm Profile & Biosecurity Tab */
+            <div className={styles.topGrid}>
+              <Card>
+                <Card.Header title="My Farm Profile">
+                  <Button
+                    id="farmer-request-update-btn"
+                    variant="secondary"
+                    size="sm"
+                    onClick={() => setChangeModalOpen(true)}
+                  >
+                    <Edit2 size={14} weight="duotone" />
+                    Request Update
+                  </Button>
+                </Card.Header>
+                <Card.Body>
+                  <div className={styles.dossierGrid}>
+                    <div className={styles.dossierItem}>
+                      <span className={styles.dossierLabel}>Farm Name</span>
+                      <span className={styles.dossierValue}>{selectedFarm.farm_name}</span>
+                    </div>
+                    <div className={styles.dossierItem}>
+                      <span className={styles.dossierLabel}>Barangay</span>
+                      <span className={styles.dossierValue}>
+                        <MapPin size={13} style={{ display: 'inline', marginRight: 4, color: 'var(--color-brand)' }} />
+                        {selectedFarm.barangay_name}
                       </span>
                     </div>
-
-                    {/* 4-Step Live Progress Stepper */}
-                    <div className={styles.stepperGrid}>
-                      {/* Step 1 */}
-                      <div className={`${styles.stepBox} ${styles.stepDone}`}>
-                        <span className={styles.stepNum}>Step 1</span>
-                        <span className={styles.stepTitle}>Report Submitted</span>
-                        <span className={styles.stepSub}>Received by CVO ({dateStr})</span>
-                      </div>
-
-                      {/* Step 2 */}
-                      <div className={`${styles.stepBox} ${hasBloodSample ? styles.stepDone : styles.stepActive}`}>
-                        <span className={styles.stepNum}>Step 2</span>
-                        <span className={styles.stepTitle}>Blood Sampling</span>
-                        <span className={styles.stepSub}>
-                          {linkedAlert?.blood_sample_taken_date
-                            ? `Sampled on ${linkedAlert.blood_sample_taken_date}`
-                            : hasBloodSample
-                            ? 'Inspector Acknowledged'
-                            : 'Awaiting Inspector Dispatch'}
-                        </span>
-                      </div>
-
-                      {/* Step 3 */}
-                      <div
-                        className={`${styles.stepBox} ${
-                          labResult === 'Positive'
-                            ? styles.stepAlert
-                            : labResult === 'Negative'
-                            ? styles.stepDone
-                            : hasBloodSample
-                            ? styles.stepActive
-                            : ''
-                        }`}
-                      >
-                        <span className={styles.stepNum}>Step 3</span>
-                        <span className={styles.stepTitle}>
-                          <Flask size={13} style={{ display: 'inline', marginRight: 3 }} />
-                          Lab Result: {labResult}
-                        </span>
-                        <span className={styles.stepSub}>
-                          {labResult === 'Positive'
-                            ? '1km/7km Quarantine Active'
-                            : labResult === 'Negative'
-                            ? 'Negative — No Infection'
-                            : 'Laboratory analysis in progress'}
-                        </span>
-                      </div>
-
-                      {/* Step 4 */}
-                      <div className={`${styles.stepBox} ${isResolved ? styles.stepDone : ''}`}>
-                        <span className={styles.stepNum}>Step 4</span>
-                        <span className={styles.stepTitle}>
-                          {isResolved ? 'Resolved & Cleared' : 'Final Resolution'}
-                        </span>
-                        <span className={styles.stepSub}>
-                          {isResolved
-                            ? 'Alert lifted by City Veterinarian'
-                            : 'Pending City Veterinarian clearance'}
-                        </span>
-                      </div>
+                    <div className={styles.dossierItem}>
+                      <span className={styles.dossierLabel}>Livestock Raised</span>
+                      <span className={styles.dossierValue}>{selectedFarm.livestock_type_name || 'Livestock'}</span>
+                    </div>
+                    <div className={styles.dossierItem}>
+                      <span className={styles.dossierLabel}>Registered Head Count</span>
+                      <span className={styles.dossierValue}>{selectedFarm.head_count ?? 0} heads</span>
+                    </div>
+                    <div className={styles.dossierItem} style={{ gridColumn: '1 / -1' }}>
+                      <span className={styles.dossierLabel}>Registered Mobile (SMS Alerts)</span>
+                      <span className={styles.dossierValue}>
+                        <Phone size={13} style={{ display: 'inline', marginRight: 4, color: 'var(--color-brand)' }} />
+                        {selectedFarm.contact_number || 'Not registered — click Request Update to add'}
+                      </span>
                     </div>
                   </div>
-                );
-              })}
+
+                  {changeRequests.length > 0 && (
+                    <div className={styles.changeReqListBox}>
+                      <div className={styles.changeReqHeader}>
+                        <Clock size={14} weight="duotone" />
+                        <span>Profile Change Requests ({changeRequests.length})</span>
+                      </div>
+                      <ul className={styles.changeReqList}>
+                        {changeRequests.slice(0, 3).map((req) => {
+                          const diffs = getChangeDiffItems(req.requested_changes, req.previous_values);
+                          const statusCls =
+                            req.status === 'Approved'
+                              ? styles.bioCompliant
+                              : req.status === 'Rejected'
+                              ? styles.bioNonCompliant
+                              : styles.bioPending;
+                          return (
+                            <li key={req.request_id} className={styles.changeReqItem}>
+                              <div className={styles.changeReqTop}>
+                                <span className={`${styles.changeReqBadge} ${statusCls}`}>
+                                  {req.status}
+                                </span>
+                                <span className={styles.changeReqDate}>
+                                  {new Date(req.created_at).toLocaleDateString('en-PH', {
+                                    month: 'short',
+                                    day: 'numeric',
+                                    year: 'numeric',
+                                  })}
+                                </span>
+                              </div>
+                              <p className={styles.changeReqDiff}>
+                                {diffs.map((d) => `${d.label}: ${d.from} -> ${d.to}`).join(' | ')}
+                              </p>
+                              <p className={styles.changeReqReason}>Reason: {req.reason}</p>
+                              {req.admin_notes && (
+                                <p className={styles.changeReqAdminNote}>CVO Note: {req.admin_notes}</p>
+                              )}
+                            </li>
+                          );
+                        })}
+                      </ul>
+                    </div>
+                  )}
+                </Card.Body>
+              </Card>
+
+              <Card>
+                <Card.Header title="Biosecurity & Quarantine Status" />
+                <Card.Body className={styles.bioStatusBox}>
+                  <div>
+                    <span className={`${styles.bioBadge} ${bioCls}`}>
+                      <ShieldCheck size={16} weight="duotone" />
+                      Biosecurity: {bioStatus}
+                    </span>
+                    <p style={{ fontSize: '0.82rem', color: 'var(--color-text-secondary)', marginTop: '0.6rem', lineHeight: 1.5 }}>
+                      {latestCompliance?.notes
+                        ? `Latest CVO Inspector Note: "${latestCompliance.notes}"`
+                        : 'Regularly maintain perimeter fencing, footbaths, and visitor logbooks as required by the San Pablo City Veterinary Office.'}
+                    </p>
+                  </div>
+                  <div style={{ fontSize: '12px', color: 'var(--color-text-muted)', borderTop: '1px solid var(--color-border)', paddingTop: '0.5rem', display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
+                    <span>Holding Status:</span>
+                    <strong style={{ color: holdingStatusColor }}>{holdingStatusLabel}</strong>
+                  </div>
+                </Card.Body>
+              </Card>
             </div>
           )}
-        </Card.Body>
-      </Card>
+        </>
+      )}
 
       {/* ── Task 4.3: Report Sick Animals Modal ──────────────────────────── */}
       <Modal
