@@ -167,12 +167,12 @@ function Step({ num, title, authority, state = '', children }) {
     authority === 'City Veterinarian' ? styles.authorityAdmin : styles.authorityStaff;
   return (
     <div className={`${styles.sopStep} ${state}`}>
-      <div className={styles.stepHeaderRow}>
-        <div className={styles.stepHeader}>
-          <span className={styles.stepNum}>{num}</span>
+      <div className={styles.stepLabelCol}>
+        <span className={styles.stepNum}>{String(num).padStart(2, '0')}</span>
+        <div className={styles.stepMeta}>
           <span className={styles.stepName}>{title}</span>
+          <span className={`${styles.authorityLine} ${authCls}`}>{authority}</span>
         </div>
-        <span className={`${styles.authorityTag} ${authCls}`}>{authority}</span>
       </div>
       <div className={styles.stepBody}>{children}</div>
     </div>
