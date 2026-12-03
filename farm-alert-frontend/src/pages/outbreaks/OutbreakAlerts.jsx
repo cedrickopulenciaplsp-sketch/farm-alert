@@ -17,8 +17,7 @@ import {
   PaperPlaneTilt,
   ShieldCheck,
 } from '@phosphor-icons/react';
-import { supabase } from '../../lib/supabase';
-import { getOutbreaks, updateOutbreak, reclassifyOutbreakDisease } from '../../services/outbreaks';
+import { getOutbreaks, updateOutbreak, reclassifyOutbreakDisease, resolveOutbreakWithOutcome } from '../../services/outbreaks';
 import { getDiseases } from '../../services/diseases';
 import { writeAuditLog } from '../../services/admin';
 import { useAuth } from '../../context/AuthContext';
@@ -314,6 +313,47 @@ function IncidentCard({ outbreak, onDispatch, onResolve, onSopUpdate, onOpenDiff
         <p className={styles.stageNote}>
           <strong>{meta.label}:</strong> {meta.note}
         </p>
+
+        {/* Final Case Outcome strip (shown on every archived / closed case) */}
+        {isClosed && (() => {
+          const hasExplicitOutcome =
+            outbreak.final_mortalities != null || outbreak.animals_saved != null;
+          const recordedDied = hasExplicitOutcome ? (Number(outbreak.final_mortalities) || 0) : dead;
+          const herdBase = outbreak.farm_head_count != null ? Number(outbreak.farm_head_count) : null;
+          const computedSaved = hasExplicitOutcome
+            ? (Number(outbreak.animals_saved) || 0)
+            : herdBase != null
+              ? Math.max(0, herdBase - dead)
+              : null;
+
+          return (
+            <div className={styles.outcomeBanner}>
+              <CheckCircle2 size={14} aria-hidden="true" className={styles.outcomeBannerIcon} />
+              <div className={styles.outcomeBannerBody}>
+                <span className={styles.outcomeBannerLabel}>Case Outcome:</span>
+                <span className={styles.outcomeStatDied}>
+                  {recordedDied} {recordedDied === 1 ? 'mortality / culled' : 'mortalities / culled'}
+                </span>
+                <span className={styles.outcomeSep} aria-hidden="true">·</span>
+                {computedSaved != null ? (
+                  <span className={styles.outcomeStatSaved}>
+                    {computedSaved.toLocaleString()} livestock saved
+                  </span>
+                ) : (
+                  <span className={styles.outcomeStatNeutral}>
+                    {stage === 'cleared' ? 'Cleared without culling' : 'Quarantine completed & lifted'}
+                  </span>
+                )}
+                {!hasExplicitOutcome && (
+                  <span className={styles.outcomeLegacyPill}>Intake Record</span>
+                )}
+                {outbreak.outcome_notes && (
+                  <span className={styles.outcomeNoteText}> — {outbreak.outcome_notes}</span>
+                )}
+              </div>
+            </div>
+          );
+        })()}
       </div>
 
       {/* Field Response Protocol (integrated full-bleed inside card) */}
@@ -527,41 +567,168 @@ function EmptyState({ hasFilters, onClear, viewMode, archiveCount, onOpenArchive
 }
 
 // ---------------------------------------------------------------------------
-// Confirm resolution modal
+// Confirm resolution modal (records final died / saved outcome for every case)
 // ---------------------------------------------------------------------------
-function ConfirmModal({ incident, onConfirm, onCancel, busy }) {
-  const isNegative = incident && getStage(incident) === 'negative';
+function ConfirmModal({ incident, onConfirm, onCancel, busy, error }) {
+  const initialDead = incident ? (Number(incident.total_mortalities) || 0) : 0;
+  const herdTotal   = incident?.farm_head_count != null ? Number(incident.farm_head_count) : null;
+  const sickCount   = incident ? (Number(incident.total_animals_affected) || 0) : 0;
+  const calcDefaultSaved = (diedVal) => {
+    if (herdTotal != null && herdTotal > 0) return Math.max(0, herdTotal - diedVal);
+    if (sickCount > 0) return Math.max(0, sickCount - diedVal);
+    return 0;
+  };
+
+  const [finalMortalities, setFinalMortalities] = useState(() => String(initialDead));
+  const [animalsSaved, setAnimalsSaved]         = useState(() => String(calcDefaultSaved(initialDead)));
+  const [savedTouched, setSavedTouched]         = useState(false);
+  const [outcomeNotes, setOutcomeNotes]         = useState('');
+  const [deductFromHerd, setDeductFromHerd]     = useState(
+    () => Boolean(incident && getStage(incident) !== 'negative' && herdTotal != null && herdTotal > 0 && initialDead > 0)
+  );
+  const [formError, setFormError]               = useState('');
+
+  if (!incident) return null;
+
+  const isNegative = getStage(incident) === 'negative';
+  const parsedDied = Math.max(0, Number(finalMortalities) || 0);
+  const canDeduct  = herdTotal != null && herdTotal > 0 && parsedDied > 0;
+
+  function handleDiedChange(e) {
+    const val = e.target.value;
+    setFinalMortalities(val);
+    setFormError('');
+    if (!savedTouched) {
+      const nextDied = Math.max(0, Number(val) || 0);
+      setAnimalsSaved(String(calcDefaultSaved(nextDied)));
+    }
+  }
+
+  function handleSavedChange(e) {
+    setSavedTouched(true);
+    setAnimalsSaved(e.target.value);
+    setFormError('');
+  }
+
+  function handleSubmit(e) {
+    e.preventDefault();
+    if (finalMortalities === '' || Number(finalMortalities) < 0 || Number.isNaN(Number(finalMortalities))) {
+      setFormError('Enter valid final mortality / culled head count (0 or higher).');
+      return;
+    }
+    if (animalsSaved === '' || Number(animalsSaved) < 0 || Number.isNaN(Number(animalsSaved))) {
+      setFormError('Enter valid livestock saved / recovered head count (0 or higher).');
+      return;
+    }
+    onConfirm({
+      finalMortalities: Math.round(Number(finalMortalities)),
+      animalsSaved:     Math.round(Number(animalsSaved)),
+      outcomeNotes:     outcomeNotes.trim(),
+      deductFromHerd:   canDeduct && deductFromHerd,
+    });
+  }
+
   return (
     <Modal
       isOpen={!!incident}
       onClose={onCancel}
       title={isNegative ? 'Close Case — Lab Cleared?' : 'Lift Quarantine & Resolve Outbreak?'}
-      size="sm"
+      size="md"
       footer={
         <div className={styles.confirmFooter}>
           <Button id="confirm-cancel-btn" variant="secondary" onClick={onCancel} disabled={busy}>
             Cancel
           </Button>
-          <Button id="confirm-resolve-btn" variant="primary" loading={busy} onClick={onConfirm}>
-            {isNegative ? 'Yes, Close Case' : 'Yes, Lift Quarantine'}
+          <Button id="confirm-resolve-btn" variant="primary" loading={busy} onClick={handleSubmit}>
+            {isNegative ? 'Save Outcome & Close Case' : 'Save Outcome & Lift Quarantine'}
           </Button>
         </div>
       }
     >
-      <p className={styles.confirmText}>
-        {isNegative
-          ? 'The RADDL laboratory ruled out the disease. Closing this case will:'
-          : 'Only lift the quarantine after terminal disinfection and the required clean monitoring period. This will:'}
-      </p>
-      <ul className={styles.confirmList}>
-        <li>Mark the linked <strong>disease report(s)</strong> as <strong>Resolved</strong>.</li>
-        <li>Restore the <strong>farm</strong> to <strong>Active</strong> status (unless it has other open reports).</li>
-        {!isNegative && <li>Remove the <strong>1 km / 7 km zones</strong> from the Disease Map.</li>}
-        <li>Record this executive action in the <strong>Audit Logs</strong>.</li>
-      </ul>
-      <p className={styles.confirmText} style={{ marginTop: '0.75rem' }}>
-        This action is reserved for the City Veterinarian and cannot be automatically undone.
-      </p>
+      <form onSubmit={handleSubmit} className={styles.diffDiagForm}>
+        <p className={styles.confirmText}>
+          {isNegative
+            ? 'RADDL ruled out the suspected disease. Record the final livestock outcome before closing this case:'
+            : 'Before lifting the quarantine after terminal disinfection and monitoring, record the final outbreak outcome:'}
+        </p>
+
+        {/* Reference herd / intake summary */}
+        <div className={styles.presumptiveBox}>
+          <div className={styles.presumptiveBoxHeader}>
+            <span className={styles.presumptiveBoxTitle}>Baseline Farm &amp; Intake Record</span>
+            <span className={styles.presumptiveBadge}>
+              {incident.farm_name || incident.affected_farms_list || 'Affected Farm'}
+            </span>
+          </div>
+          <div className={styles.outcomeRefGrid}>
+            <span>Total Herd: <strong>{herdTotal != null ? `${herdTotal.toLocaleString()} heads` : '—'}</strong></span>
+            <span>Reported Sick: <strong>{sickCount} heads</strong></span>
+            <span>Initial Mortalities: <strong>{initialDead} heads</strong></span>
+          </div>
+        </div>
+
+        {/* Final Died vs Saved inputs */}
+        <div className={styles.outcomeInputRow}>
+          <Input
+            id="outcome-final-mortalities"
+            label="Final Mortalities / Culled (heads)"
+            type="number"
+            min={0}
+            step={1}
+            required
+            value={finalMortalities}
+            onChange={handleDiedChange}
+            disabled={busy}
+            hint="Total animals that died or were culled for this incident"
+          />
+          <Input
+            id="outcome-animals-saved"
+            label="Livestock Saved / Recovered (heads)"
+            type="number"
+            min={0}
+            step={1}
+            required
+            value={animalsSaved}
+            onChange={handleSavedChange}
+            disabled={busy}
+            hint={herdTotal != null ? 'Auto-estimated from herd minus mortalities' : 'Animals recovered / remaining safe'}
+          />
+        </div>
+
+        <Input
+          id="outcome-notes"
+          label="Final Outcome Remarks (Optional)"
+          placeholder={isNegative ? 'e.g. Herd recovered after treatment; no spread observed.' : 'e.g. Terminal disinfection completed; remaining herd cleared.'}
+          value={outcomeNotes}
+          onChange={(e) => setOutcomeNotes(e.target.value)}
+          disabled={busy}
+          maxLength={100}
+        />
+
+        {canDeduct && (
+          <label className={styles.checkpointToggle}>
+            <input
+              type="checkbox"
+              checked={deductFromHerd}
+              onChange={(e) => setDeductFromHerd(e.target.checked)}
+              disabled={busy}
+            />
+            <span>
+              Deduct {parsedDied} {parsedDied === 1 ? 'mortality' : 'mortalities'} from registered farm head count ({herdTotal.toLocaleString()} -&gt; {Math.max(0, herdTotal - parsedDied).toLocaleString()} heads)
+            </span>
+          </label>
+        )}
+
+        {(formError || error) && (
+          <p className={styles.diffDiagError}>{formError || error}</p>
+        )}
+
+        <ul className={styles.confirmList}>
+          <li>Records the final died &amp; saved tally in the <strong>Case Archive</strong> and <strong>Audit Logs</strong>.</li>
+          <li>Marks linked <strong>disease report(s)</strong> as <strong>Resolved</strong> and restores the <strong>farm</strong> to <strong>Active</strong>.</li>
+          {!isNegative && <li>Clears the <strong>1 km / 7 km zones</strong> from the Disease Map.</li>}
+        </ul>
+      </form>
     </Modal>
   );
 }
@@ -697,6 +864,7 @@ export default function OutbreakAlerts() {
 
   const [pendingResolve, setPendingResolve] = useState(null);
   const [resolving,      setResolving]      = useState(false);
+  const [resolveError,   setResolveError]   = useState('');
 
   const [diffDiagTarget, setDiffDiagTarget] = useState(null);
   const [diffDiagBusy,   setDiffDiagBusy]   = useState(false);
@@ -818,30 +986,31 @@ export default function OutbreakAlerts() {
     setDiffDiagTarget(null);
   }
 
-  // Final step — executive resolution (City Veterinarian only)
-  async function confirmResolve() {
+  // Final step — executive resolution with mandatory outcome record (City Veterinarian only)
+  async function confirmResolve({ finalMortalities, animalsSaved, outcomeNotes, deductFromHerd }) {
     if (!pendingResolve || !isAdmin) return;
     setResolving(true);
+    setResolveError('');
     const o = pendingResolve;
     const wasNegative = getStage(o) === 'negative';
-    const { error: updateError } = await updateOutbreak(o.outbreak_id, { status: 'Resolved' });
-    if (!updateError) {
-      if (o.report_id) {
-        await supabase.from('disease_reports').update({ status: 'Resolved' }).eq('report_id', o.report_id);
-      }
-      if (o.farm_id && o.disease_id) {
-        await supabase.from('disease_reports').update({ status: 'Resolved' }).eq('farm_id', o.farm_id).eq('disease_id', o.disease_id).neq('status', 'Resolved');
-      }
-      patchLocal(o.outbreak_id, { status: 'Resolved' });
-      await writeAuditLog({
-        userId:      profile?.user_id,
-        action:      wasNegative
-          ? `City Veterinarian closed case (lab cleared): ${describe(o)}`
-          : `City Veterinarian lifted quarantine and resolved outbreak: ${describe(o)}`,
-        targetTable: 'outbreak_alerts',
-        targetId:    o.outbreak_id,
-      });
+
+    const { data, error: resolveErr } = await resolveOutbreakWithOutcome({
+      outbreak: o,
+      finalMortalities,
+      animalsSaved,
+      outcomeNotes,
+      deductFromHerd,
+      wasNegative,
+      userId: profile?.user_id,
+    });
+
+    if (resolveErr) {
+      setResolveError(resolveErr.message || 'Failed to record outcome and resolve case.');
+      setResolving(false);
+      return;
     }
+
+    patchLocal(o.outbreak_id, data);
     setResolving(false);
     setPendingResolve(null);
   }
@@ -990,7 +1159,10 @@ export default function OutbreakAlerts() {
               key={outbreak.outbreak_id}
               outbreak={outbreak}
               onDispatch={handleDispatch}
-              onResolve={setPendingResolve}
+              onResolve={(item) => {
+                setResolveError('');
+                setPendingResolve(item);
+              }}
               onSopUpdate={handleSopUpdate}
               onOpenDiffDiag={handleOpenDiffDiag}
               isAdmin={isAdmin}
@@ -1000,10 +1172,17 @@ export default function OutbreakAlerts() {
       )}
 
       <ConfirmModal
+        key={pendingResolve?.outbreak_id || 'resolve-closed'}
         incident={pendingResolve}
         onConfirm={confirmResolve}
-        onCancel={() => setPendingResolve(null)}
+        onCancel={() => {
+          if (!resolving) {
+            setPendingResolve(null);
+            setResolveError('');
+          }
+        }}
         busy={resolving}
+        error={resolveError}
       />
 
       <DifferentialDiagnosisModal

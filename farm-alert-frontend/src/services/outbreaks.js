@@ -9,6 +9,8 @@ import { supabase } from '../lib/supabase';
 
 const DIFF_DIAG_NOTE_REGEX = /\[Differential Diagnosis:\s*Presumptive\s+(.+?)\s*->\s*Confirmed\s+([^|\]]+?)(?:\s*\|\s*Ref:\s*([^\]]+?))?\]/i;
 const DIFF_DIAG_AUDIT_REGEX = /^DiffDiag:\s*Suspected\s+(.+?)\s*->\s*Confirmed\s+([^[]+?)(?:\s*\[([^\]]+)\])?$/i;
+const OUTCOME_AUDIT_REGEX = /^Outcome:\s*Died\s+(\d+)\s*\|\s*Saved\s+(\d+)(?:\s*\|\s*(.+))?$/i;
+const OUTCOME_NOTE_REGEX = /\[Case Outcome:\s*Died\s+(\d+)\s*,\s*Saved\s+(\d+)(?:\s*\|\s*([^\]]+))?\]/i;
 
 /**
  * Parse differential diagnosis metadata from a disease_reports.additional_notes string.
@@ -66,6 +68,27 @@ export function parseDiffDiagAction(action) {
 }
 
 /**
+ * Parse final outcome metadata (died / saved / notes) from an audit_logs.action string.
+ */
+export function parseOutcomeAction(action) {
+  if (!action || typeof action !== 'string') return null;
+  const match = action.trim().match(OUTCOME_AUDIT_REGEX);
+  if (!match) return null;
+  return {
+    died:  Number(match[1]),
+    saved: Number(match[2]),
+    notes: match[3]?.trim() || null,
+  };
+}
+
+function formatOutcomeReportNotes(existingNotes, died, saved, notes) {
+  const cleaned = (existingNotes || '').replace(OUTCOME_NOTE_REGEX, '').trim();
+  const noteSeg = notes && notes.trim() ? ` | ${notes.trim()}` : '';
+  const tag = `[Case Outcome: Died ${died}, Saved ${saved}${noteSeg}]`;
+  return cleaned ? `${tag}\n${cleaned}` : tag;
+}
+
+/**
  * Fetch all outbreak alerts, with optional status filtering, enriched with
  * Differential Diagnosis history (presumptive vs confirmed disease) and farm livestock_type_id.
  *
@@ -83,35 +106,41 @@ export async function getOutbreaks({ status = null } = {}) {
     query = query.eq('status', status);
   }
 
-  const [outbreaksRes, diffLogsRes, farmsRes] = await Promise.all([
+  const [outbreaksRes, auditRes, farmsRes] = await Promise.all([
     query,
     supabase
       .from('audit_logs')
       .select('target_id, action, created_at')
       .eq('target_table', 'outbreak_alerts')
-      .ilike('action', 'DiffDiag:%')
+      .or('action.ilike.DiffDiag:%,action.ilike.Outcome:%')
       .order('created_at', { ascending: false }),
     supabase
       .from('farms')
-      .select('farm_id, livestock_type_id, latitude, longitude'),
+      .select('farm_id, livestock_type_id, latitude, longitude, head_count'),
   ]);
 
   if (outbreaksRes.error || !outbreaksRes.data) {
     return { data: outbreaksRes.data, error: outbreaksRes.error };
   }
 
-  // Map latest differential diagnosis log per outbreak_id
+  // Map latest differential diagnosis and outcome logs per outbreak_id
   const diffMap = new Map();
-  if (diffLogsRes.data) {
-    for (const log of diffLogsRes.data) {
-      if (log.target_id && !diffMap.has(log.target_id)) {
-        const parsed = parseDiffDiagAction(log.action);
-        if (parsed) diffMap.set(log.target_id, parsed);
+  const outcomeMap = new Map();
+  if (auditRes.data) {
+    for (const log of auditRes.data) {
+      if (!log.target_id) continue;
+      if (!diffMap.has(log.target_id)) {
+        const parsedDiff = parseDiffDiagAction(log.action);
+        if (parsedDiff) diffMap.set(log.target_id, parsedDiff);
+      }
+      if (!outcomeMap.has(log.target_id)) {
+        const parsedOutcome = parseOutcomeAction(log.action);
+        if (parsedOutcome) outcomeMap.set(log.target_id, parsedOutcome);
       }
     }
   }
 
-  // Map farm_id -> livestock_type_id & GPS coordinates
+  // Map farm_id -> livestock_type_id, GPS coordinates, and head_count
   const farmMetaMap = new Map();
   if (farmsRes.data) {
     for (const f of farmsRes.data) {
@@ -119,6 +148,7 @@ export async function getOutbreaks({ status = null } = {}) {
         livestock_type_id: f.livestock_type_id,
         latitude:          f.latitude,
         longitude:         f.longitude,
+        head_count:        f.head_count,
       });
     }
   }
@@ -126,11 +156,16 @@ export async function getOutbreaks({ status = null } = {}) {
   const enriched = outbreaksRes.data.map((o) => {
     const diff = diffMap.get(o.outbreak_id);
     const hasDiff = diff && diff.presumptiveDisease && diff.presumptiveDisease !== o.disease_name;
+    const outcome = outcomeMap.get(o.outbreak_id);
     const farmMeta = o.farm_id ? farmMetaMap.get(o.farm_id) : null;
     return {
       ...o,
       presumptive_disease_name: hasDiff ? diff.presumptiveDisease : (o.presumptive_disease_name || null),
       lab_reference:            hasDiff ? (diff.labRef || null) : (o.lab_reference || null),
+      final_mortalities:        o.final_mortalities ?? outcome?.died ?? null,
+      animals_saved:            o.animals_saved ?? outcome?.saved ?? null,
+      outcome_notes:            o.outcome_notes ?? outcome?.notes ?? null,
+      farm_head_count:          o.farm_head_count ?? farmMeta?.head_count ?? null,
       livestock_type_id:        farmMeta?.livestock_type_id ?? null,
       latitude:                 o.latitude  ?? farmMeta?.latitude  ?? null,
       longitude:                o.longitude ?? farmMeta?.longitude ?? null,
@@ -265,6 +300,140 @@ export async function reclassifyOutbreakDisease({
       lab_result:               'Positive',
       presumptive_disease_name: isDiff ? presumptiveName : null,
       lab_reference:            isDiff ? (cleanRef || null) : null,
+    },
+    error: null,
+  };
+}
+
+/**
+ * Resolve/close an incident or outbreak while recording the final outcome
+ * (mortalities/culled, livestock saved/recovered, remarks, and optional herd deduction).
+ *
+ * Persists to `outbreak_alerts` outcome columns when Migration 045 is applied,
+ * and always embeds structured records in `disease_reports.additional_notes` and
+ * `audit_logs` so historical tallies work with zero downtime.
+ */
+export async function resolveOutbreakWithOutcome({
+  outbreak,
+  finalMortalities = 0,
+  animalsSaved = 0,
+  outcomeNotes = '',
+  deductFromHerd = false,
+  wasNegative = false,
+  userId = null,
+}) {
+  const died  = Math.max(0, Number(finalMortalities) || 0);
+  const saved = Math.max(0, Number(animalsSaved) || 0);
+  const cleanNotes = (outcomeNotes || '').trim();
+
+  // 1. Update outbreak_alerts (try extended outcome columns first; fallback if Migration 045 not yet applied)
+  let { error: alertErr } = await supabase
+    .from('outbreak_alerts')
+    .update({
+      status:            'Resolved',
+      final_mortalities: died,
+      animals_saved:     saved,
+      outcome_notes:     cleanNotes || null,
+      resolved_at:       new Date().toISOString(),
+    })
+    .eq('outbreak_id', outbreak.outbreak_id);
+
+  if (alertErr && (alertErr.code === '42703' || alertErr.code === 'PGRST204' || /column|schema cache/i.test(alertErr.message || ''))) {
+    const fallback = await supabase
+      .from('outbreak_alerts')
+      .update({ status: 'Resolved' })
+      .eq('outbreak_id', outbreak.outbreak_id);
+    alertErr = fallback.error;
+  }
+
+  if (alertErr) {
+    return { data: null, error: alertErr };
+  }
+
+  // 2. Cascade resolution + outcome note onto linked disease_reports
+  let targetReports = [];
+  if (outbreak.report_id) {
+    const { data: repData } = await supabase
+      .from('disease_reports')
+      .select('report_id, additional_notes')
+      .eq('report_id', outbreak.report_id);
+    if (repData?.length) targetReports = repData;
+  }
+
+  if (outbreak.farm_id && outbreak.disease_id) {
+    const { data: openReps } = await supabase
+      .from('disease_reports')
+      .select('report_id, additional_notes')
+      .eq('farm_id', outbreak.farm_id)
+      .eq('disease_id', outbreak.disease_id)
+      .neq('status', 'Resolved');
+    if (openReps?.length) {
+      const seen = new Set(targetReports.map((r) => r.report_id));
+      for (const r of openReps) {
+        if (!seen.has(r.report_id)) targetReports.push(r);
+      }
+    }
+  }
+
+  for (const rep of targetReports) {
+    await supabase
+      .from('disease_reports')
+      .update({
+        status:           'Resolved',
+        additional_notes: formatOutcomeReportNotes(rep.additional_notes, died, saved, cleanNotes),
+      })
+      .eq('report_id', rep.report_id);
+  }
+
+  // 3. Optionally deduct final mortalities from the farm's head_count in Farm Registry
+  let updatedHeadCount = outbreak.farm_head_count ?? null;
+  if (deductFromHerd && outbreak.farm_id && died > 0) {
+    const { data: farmRow } = await supabase
+      .from('farms')
+      .select('head_count')
+      .eq('farm_id', outbreak.farm_id)
+      .maybeSingle();
+    if (farmRow && farmRow.head_count != null) {
+      const nextCount = Math.max(0, Number(farmRow.head_count) - died);
+      const { error: farmErr } = await supabase
+        .from('farms')
+        .update({ head_count: nextCount })
+        .eq('farm_id', outbreak.farm_id);
+      if (!farmErr) updatedHeadCount = nextCount;
+    }
+  }
+
+  // 4. Write structured Outcome entry + executive audit entry in audit_logs
+  const noteSuffix = cleanNotes ? ` | ${cleanNotes}` : '';
+  const outcomeAction = `Outcome: Died ${died} | Saved ${saved}${noteSuffix}`.slice(0, 148);
+  const summaryAction = (
+    wasNegative
+      ? `City Veterinarian closed case (lab cleared): ${outbreak.disease_name} at ${outbreak.farm_name || 'farm'} — Died: ${died}, Saved: ${saved}`
+      : `City Veterinarian lifted quarantine and resolved outbreak: ${outbreak.disease_name} at ${outbreak.farm_name || 'farm'} — Died: ${died}, Saved: ${saved}`
+  ).slice(0, 148);
+
+  await supabase.from('audit_logs').insert([
+    {
+      user_id:      userId,
+      action:       outcomeAction,
+      target_table: 'outbreak_alerts',
+      target_id:    String(outbreak.outbreak_id),
+    },
+    {
+      user_id:      userId,
+      action:       summaryAction,
+      target_table: 'outbreak_alerts',
+      target_id:    String(outbreak.outbreak_id),
+    },
+  ]);
+
+  return {
+    data: {
+      status:            'Resolved',
+      final_mortalities: died,
+      animals_saved:     saved,
+      outcome_notes:     cleanNotes || null,
+      farm_head_count:   updatedHeadCount,
     },
     error: null,
   };
