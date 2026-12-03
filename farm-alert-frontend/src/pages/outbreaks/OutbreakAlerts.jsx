@@ -89,6 +89,7 @@ function StageBadge({ stage }) {
   const meta = STAGE_META[stage];
   return (
     <span className={`${styles.statusBadge} ${styles[meta.cls]}`}>
+      <span className={styles.stageDot} aria-hidden="true" />
       {meta.label}
     </span>
   );
@@ -237,45 +238,33 @@ function IncidentCard({ outbreak, onDispatch, onResolve, onSopUpdate, onOpenDiff
     setSopUpdating(false);
   }
 
-  const cardAccent =
-    stage === 'suspected' ? styles.cardSuspected :
-    stage === 'confirmed' ? styles.cardConfirmed : '';
-
-  const showUrgentBar = stage === 'suspected' || stage === 'confirmed';
-
   return (
     <article
-      className={`${styles.outbreakCard} ${cardAccent}`}
+      className={styles.outbreakCard}
       aria-label={`${meta.label}: ${outbreak.disease_name} at ${farmLabel}`}
     >
-      {showUrgentBar && (
-        <div
-          className={`${styles.urgentBar} ${stage === 'suspected' ? styles.urgentBarSuspected : ''}`}
-          aria-hidden="true"
-        />
-      )}
-
-      <div className={styles.cardContent}>
-        {/* Header */}
-        <div className={styles.cardHeader}>
-          <div className={styles.cardTitleGroup}>
-            <div className={`${styles.outbreakIcon} ${stage === 'confirmed' ? styles.outbreakIconActive : ''}`}>
-              <ShieldAlert size={16} aria-hidden="true" />
-            </div>
-            <div>
-              <h2 className={styles.diseaseName}>
-                {stage === 'suspected' || stage === 'investigating' ? 'Suspected ' : ''}
-                {outbreak.disease_name} — <span style={{ color: 'var(--color-brand)' }}>{farmLabel}</span>
-              </h2>
-              <div className={styles.locationRow}>
-                <MapPin size={12} aria-hidden="true" className={styles.locationIcon} />
-                <span className={styles.barangayName}>Brgy. {outbreak.barangay_name}</span>
-              </div>
+      {/* Header band */}
+      <div className={styles.cardHeader}>
+        <div className={styles.cardTitleGroup}>
+          <div className={`${styles.outbreakIcon} ${stage === 'confirmed' ? styles.outbreakIconActive : ''}`}>
+            <ShieldAlert size={16} aria-hidden="true" />
+          </div>
+          <div>
+            <h2 className={styles.diseaseName}>
+              {stage === 'suspected' || stage === 'investigating' ? 'Suspected ' : ''}
+              {outbreak.disease_name} — <span style={{ color: 'var(--color-brand)' }}>{farmLabel}</span>
+            </h2>
+            <div className={styles.locationRow}>
+              <MapPin size={12} aria-hidden="true" className={styles.locationIcon} />
+              <span className={styles.barangayName}>Brgy. {outbreak.barangay_name}</span>
             </div>
           </div>
-          <StageBadge stage={stage} />
         </div>
+        <StageBadge stage={stage} />
+      </div>
 
+      {/* Case Metadata & Summary */}
+      <div className={styles.cardBody}>
         {/* Differential Diagnosis Banner (Presumptive vs Confirmed) */}
         {hasDiffDiag && (
           <div className={styles.diffDiagBanner}>
@@ -325,9 +314,10 @@ function IncidentCard({ outbreak, onDispatch, onResolve, onSopUpdate, onOpenDiff
         <p className={styles.stageNote}>
           <strong>{meta.label}:</strong> {meta.note}
         </p>
+      </div>
 
-        {/* Field Response Protocol */}
-        <div className={styles.sopSection}>
+      {/* Field Response Protocol (integrated full-bleed inside card) */}
+      <div className={styles.sopSection}>
           <div className={styles.sopHeader}>
             <h4 className={styles.sopTitle}>Field Response Protocol (DA-BAI SOP)</h4>
             {checkpoint && !isClosed && (
@@ -471,28 +461,27 @@ function IncidentCard({ outbreak, onDispatch, onResolve, onSopUpdate, onOpenDiff
           </div>
         </div>
 
-        {/* Executive resolution — City Veterinarian only */}
-        {!isClosed && (stage === 'negative' || stage === 'confirmed') && (
-          <div className={styles.cardActions}>
-            {isAdmin ? (
-              <Button
-                id={`resolve-incident-${outbreak.outbreak_id}`}
-                variant={stage === 'negative' ? 'primary' : 'secondary'}
-                size="sm"
-                loading={busy}
-                onClick={() => onResolve(outbreak)}
-              >
-                <ShieldCheck size={13} aria-hidden="true" />
-                {stage === 'negative' ? 'Close Case (Lab Cleared)' : 'Lift Quarantine & Resolve'}
-              </Button>
-            ) : (
-              <span className={styles.awaitingPill}>
-                Awaiting City Veterinarian resolution
-              </span>
-            )}
-          </div>
-        )}
-      </div>
+      {/* Executive resolution — City Veterinarian only */}
+      {!isClosed && (stage === 'negative' || stage === 'confirmed') && (
+        <div className={styles.cardActions}>
+          {isAdmin ? (
+            <Button
+              id={`resolve-incident-${outbreak.outbreak_id}`}
+              variant={stage === 'negative' ? 'primary' : 'secondary'}
+              size="sm"
+              loading={busy}
+              onClick={() => onResolve(outbreak)}
+            >
+              <ShieldCheck size={13} aria-hidden="true" />
+              {stage === 'negative' ? 'Close Case (Lab Cleared)' : 'Lift Quarantine & Resolve'}
+            </Button>
+          ) : (
+            <span className={styles.awaitingPill}>
+              Awaiting City Veterinarian resolution
+            </span>
+          )}
+        </div>
+      )}
     </article>
   );
 }
