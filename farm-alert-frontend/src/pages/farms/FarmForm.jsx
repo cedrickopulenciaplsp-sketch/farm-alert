@@ -22,6 +22,7 @@ import { getComplianceLogs } from '../../services/compliance';
 import Button from '../../components/shared/Button';
 import Card from '../../components/shared/Card';
 import { Input, Select } from '../../components/shared/FormElements';
+import BarangaySelect from '../../components/shared/BarangaySelect';
 import Modal from '../../components/shared/Modal';
 import LocationPicker from '../../components/shared/LocationPicker';
 import styles from './FarmForm.module.css';
@@ -550,23 +551,18 @@ export default function FarmForm() {
                 hint="Optional — specific street or purok location"
                 maxLength={255}
               />
-              <Select
+              <BarangaySelect
                 id="barangay_id"
                 name="barangay_id"
                 label="Barangay"
                 required
                 value={fields.barangay_id}
+                barangays={barangays}
                 onChange={handleChange}
                 onBlur={handleBlur}
                 error={fieldError('barangay_id')}
-              >
-                <option value="">Select barangay</option>
-                {barangays.map(b => (
-                  <option key={b.barangay_id} value={b.barangay_id}>
-                    {b.barangay_name}
-                  </option>
-                ))}
-              </Select>
+                placeholder="Select barangay"
+              />
               <Select
                 id="livestock_type_id"
                 name="livestock_type_id"
