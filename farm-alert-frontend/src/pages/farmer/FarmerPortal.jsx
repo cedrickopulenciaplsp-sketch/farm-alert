@@ -29,6 +29,7 @@ import Modal from '../../components/shared/Modal';
 import LoadingSpinner from '../../components/shared/LoadingSpinner';
 import ReportForm from '../../components/reports/ReportForm';
 import ProfileChangeRequestModal from '../../components/farmer/ProfileChangeRequestModal';
+import FarmerAnalytics from '../../components/farmer/FarmerAnalytics';
 import styles from './FarmerPortal.module.css';
 
 export default function FarmerPortal() {
@@ -530,6 +531,16 @@ export default function FarmerPortal() {
             </Card.Body>
           </Card>
         </div>
+      )}
+
+      {/* ── Farm Health & Anonymized Area Analytics ───────────────────────── */}
+      {selectedFarm && (
+        <FarmerAnalytics
+          farm={selectedFarm}
+          myReports={myReports}
+          outbreaks={outbreaks}
+          latestCompliance={latestCompliance}
+        />
       )}
 
       {/* ── Task 4.4: My Reports Live Tracker (4-Step Timeline) ──────────── */}
