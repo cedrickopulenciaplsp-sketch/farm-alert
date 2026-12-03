@@ -219,6 +219,7 @@ function IncidentCard({ outbreak, onDispatch, onResolve, onSopUpdate, onOpenDiff
       payload.blood_sample_taken_date = value || null;
     }
     if (field === 'labResult') {
+      if (!isAdmin) return;
       setLabResult(value);
       payload.lab_result = value;
       // A quarantine checkpoint only exists for a confirmed (positive) outbreak
@@ -228,6 +229,7 @@ function IncidentCard({ outbreak, onDispatch, onResolve, onSopUpdate, onOpenDiff
       }
     }
     if (field === 'checkpoint') {
+      if (!isAdmin) return;
       setCheckpoint(value);
       payload.checkpoint_issued = value;
     }
@@ -419,52 +421,64 @@ function IncidentCard({ outbreak, onDispatch, onResolve, onSopUpdate, onOpenDiff
               />
             </Step>
 
-            {/* Step 3 — RADDL laboratory result */}
+            {/* Step 3 — RADDL laboratory result (City Veterinarian / Admin only) */}
             <Step
               num={3}
               title="RADDL Laboratory Result"
-              authority="Veterinary Inspector"
+              authority="City Veterinarian"
               state={
                 !bloodDate || !isDispatched ? `${styles.stepDisabled} ${styles.stepPending}` :
                 labResult === 'Positive' ? styles.stepDanger :
                 labResult === 'Negative' ? styles.stepDone : ''
               }
             >
-              <div className={styles.step3Stack}>
-                <select
-                  className={styles.sopInput}
-                  value={labResult}
-                  onChange={(e) => handleSopChange('labResult', e.target.value)}
-                  disabled={!isDispatched || !bloodDate || sopUpdating || isClosed}
-                  aria-label="RADDL laboratory result"
-                >
-                  <option value="Pending">Pending — samples at laboratory</option>
-                  <option value="Positive">Positive — Confirmed Outbreak</option>
-                  <option value="Negative">Negative — Lab Cleared (no outbreak)</option>
-                </select>
+              {isAdmin ? (
+                <div className={styles.step3Stack}>
+                  <select
+                    className={styles.sopInput}
+                    value={labResult}
+                    onChange={(e) => handleSopChange('labResult', e.target.value)}
+                    disabled={!isDispatched || !bloodDate || sopUpdating || isClosed}
+                    aria-label="RADDL laboratory result"
+                  >
+                    <option value="Pending">Pending — samples at laboratory</option>
+                    <option value="Positive">Positive — Confirmed Outbreak</option>
+                    <option value="Negative">Negative — Lab Cleared (no outbreak)</option>
+                  </select>
 
-                {isDispatched && bloodDate && !isClosed && (
-                  <div className={styles.diffDiagStepRow}>
-                    <span className={styles.diffDiagStepHint}>
-                      {hasDiffDiag
-                        ? `Presumptive: ${outbreak.presumptive_disease_name} -> Confirmed: ${outbreak.disease_name}`
-                        : 'Lab found a different pathogen than suspected?'}
-                    </span>
-                    <button
-                      type="button"
-                      id={`diff-diag-btn-${outbreak.outbreak_id}`}
-                      className={styles.diffDiagBtn}
-                      onClick={() => onOpenDiffDiag(outbreak)}
-                      disabled={sopUpdating}
-                    >
-                      <Flask size={13} aria-hidden="true" />
-                      {hasDiffDiag
-                        ? 'Update Differential Diagnosis'
-                        : 'Differential Diagnosis (Change Disease)'}
-                    </button>
-                  </div>
-                )}
-              </div>
+                  {isDispatched && bloodDate && !isClosed && (
+                    <div className={styles.diffDiagStepRow}>
+                      <span className={styles.diffDiagStepHint}>
+                        {hasDiffDiag
+                          ? `Presumptive: ${outbreak.presumptive_disease_name} -> Confirmed: ${outbreak.disease_name}`
+                          : 'Lab found a different pathogen than suspected?'}
+                      </span>
+                      <button
+                        type="button"
+                        id={`diff-diag-btn-${outbreak.outbreak_id}`}
+                        className={styles.diffDiagBtn}
+                        onClick={() => onOpenDiffDiag(outbreak)}
+                        disabled={sopUpdating}
+                      >
+                        <Flask size={13} aria-hidden="true" />
+                        {hasDiffDiag
+                          ? 'Update Differential Diagnosis'
+                          : 'Differential Diagnosis (Change Disease)'}
+                      </button>
+                    </div>
+                  )}
+                </div>
+              ) : (
+                <span className={!isDispatched || !bloodDate ? styles.stepTextMuted : styles.stepText}>
+                  {!isDispatched || !bloodDate
+                    ? 'Awaiting blood sample collection before RADDL review.'
+                    : labResult === 'Positive'
+                    ? 'Positive — Outbreak confirmed by the City Veterinarian.'
+                    : labResult === 'Negative'
+                    ? 'Negative — Lab Cleared (no outbreak).'
+                    : 'Pending — awaiting RADDL confirmation from the City Veterinarian.'}
+                </span>
+              )}
             </Step>
 
             {/* Step 4 — Quarantine checkpoint (confirmed outbreaks only) */}
@@ -956,8 +970,9 @@ export default function OutbreakAlerts() {
     }
   }
 
-  // Differential Diagnosis — reclassify confirmed pathogen while preserving presumptive report
+  // Differential Diagnosis — reclassify confirmed pathogen while preserving presumptive report (Admin only)
   function handleOpenDiffDiag(o) {
+    if (!isAdmin) return;
     setDiffDiagError('');
     setDiffDiagTarget(o);
   }
