@@ -50,6 +50,36 @@ export async function getFarms({ search = '', barangayId = null, status = null, 
 }
 
 /**
+ * Resolve linked farmer Google email from `farms.farmer_email`, falling back to
+ * `authorized_accounts` or `public.users` where `farm_id` matches (keeps Admin &
+ * Veterinary Inspector views in sync even if the link was created in User Accounts).
+ */
+async function resolveLinkedFarmerEmail(farm) {
+  if (!farm || farm.farmer_email) return farm?.farmer_email ?? null;
+
+  const [accRes, userRes] = await Promise.all([
+    supabase
+      .from('authorized_accounts')
+      .select('email')
+      .eq('farm_id', farm.farm_id)
+      .eq('role', 'farmer')
+      .eq('is_active', true)
+      .limit(1)
+      .maybeSingle(),
+    supabase
+      .from('users')
+      .select('username')
+      .eq('farm_id', farm.farm_id)
+      .eq('role', 'farmer')
+      .eq('is_active', true)
+      .limit(1)
+      .maybeSingle(),
+  ]);
+
+  return accRes.data?.email || userRes.data?.username || null;
+}
+
+/**
  * Fetch a single farm by its primary key.
  * Queries the base 'farms' table to get all raw IDs and columns needed for editing.
  *
@@ -62,6 +92,11 @@ export async function getFarmById(id) {
     .select('*')
     .eq('farm_id', id)
     .single();
+
+  if (data && !data.farmer_email) {
+    const linkedEmail = await resolveLinkedFarmerEmail(data);
+    if (linkedEmail) data.farmer_email = linkedEmail;
+  }
 
   return { data, error };
 }
@@ -200,8 +235,14 @@ export async function getFarmDossier(farmId) {
       .order('date_reported', { ascending: false }),
   ]);
 
+  const farm = farmRes.data ?? null;
+  if (farm && !farm.farmer_email) {
+    const linkedEmail = await resolveLinkedFarmerEmail(farm);
+    if (linkedEmail) farm.farmer_email = linkedEmail;
+  }
+
   return {
-    farm:    farmRes.data ?? null,
+    farm,
     reports: reportsRes.data ?? [],
     error:   farmRes.error || reportsRes.error || null,
   };

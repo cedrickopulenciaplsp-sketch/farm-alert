@@ -20,6 +20,7 @@ import {
   NavigationArrow as Navigation,
   SpinnerGap as Loader2,
   FileText,
+  EnvelopeSimple,
 } from '@phosphor-icons/react';
 import { getFarmDossier } from '../../services/farms';
 import styles from './FarmDossierModal.module.css';
@@ -179,10 +180,11 @@ export default function FarmDossierModal({ farmId, onClose }) {
                 </div>
 
                 <div className={styles.infoGrid}>
-                  <InfoRow icon={User}    label="Farm Owner"  value={farm.owner_name} />
-                  <InfoRow icon={MapPin}  label="Barangay"    value={farm.barangay_name} />
-                  <InfoRow icon={Phone}   label="Contact"     value={farm.contact_number} />
-                  <InfoRow icon={Warehouse} label="Head Count" value={farm.head_count != null ? `${farm.head_count.toLocaleString()} head` : null} />
+                  <InfoRow icon={User}           label="Farm Owner"   value={farm.owner_name} />
+                  <InfoRow icon={MapPin}         label="Barangay"     value={farm.barangay_name} />
+                  <InfoRow icon={Phone}          label="Contact"      value={farm.contact_number} />
+                  <InfoRow icon={EnvelopeSimple} label="Farmer Email" value={farm.farmer_email} />
+                  <InfoRow icon={Warehouse}      label="Head Count"   value={farm.head_count != null ? `${farm.head_count.toLocaleString()} head` : null} />
                 </div>
               </section>
 

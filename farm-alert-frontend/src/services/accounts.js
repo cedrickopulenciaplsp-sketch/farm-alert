@@ -187,16 +187,42 @@ export async function getAccounts() {
   return { data: merged, error: null };
 }
 
+async function syncFarmEmailLink({ email, role, farmId, previousFarmId = null }) {
+  const norm = normalizeEmail(email);
+
+  if (previousFarmId && previousFarmId !== farmId && norm) {
+    await supabase
+      .from('farms')
+      .update({ farmer_email: null })
+      .eq('farm_id', previousFarmId)
+      .ilike('farmer_email', norm);
+  }
+
+  if (role === 'farmer' && farmId && norm) {
+    await supabase
+      .from('farms')
+      .update({ farmer_email: norm })
+      .eq('farm_id', farmId);
+  } else if (role !== 'farmer' && farmId && norm) {
+    await supabase
+      .from('farms')
+      .update({ farmer_email: null })
+      .eq('farm_id', farmId)
+      .ilike('farmer_email', norm);
+  }
+}
+
 /**
  * Authorize a new Google account.
  */
 export async function createAccount({ email, full_name, role, farm_id, notes }) {
   const norm = normalizeEmail(email);
+  const resolvedFarmId = role === 'farmer' && farm_id ? farm_id : null;
   const row = {
     email:     norm,
     full_name: full_name?.trim() || null,
     role,
-    farm_id:   role === 'farmer' && farm_id ? farm_id : null,
+    farm_id:   resolvedFarmId,
     notes:     notes?.trim() || null,
     source:    'admin',
     is_active: true,
@@ -208,17 +234,18 @@ export async function createAccount({ email, full_name, role, farm_id, notes }) 
     .select()
     .single();
 
-  // Also sync public.users if this Google email has signed in before
+  // Also sync public.users and farms.farmer_email if linked to a farm
   if (!error && data) {
     const roleId = role === 'admin' ? 2 : role === 'farmer' ? 3 : 1;
     const userSync = {
       role,
       role_id:   roleId,
-      farm_id:   role === 'farmer' && farm_id ? farm_id : null,
+      farm_id:   resolvedFarmId,
       is_active: true,
     };
     if (full_name?.trim()) userSync.full_name = full_name.trim();
     await supabase.from('users').update(userSync).eq('username', norm);
+    await syncFarmEmailLink({ email: norm, role, farmId: resolvedFarmId });
   }
 
   // Fallback if Migration 037 is not yet run: insert into public.users or update farm
@@ -231,13 +258,14 @@ export async function createAccount({ email, full_name, role, farm_id, notes }) 
         username:  norm,
         role_id:   roleId,
         role,
-        farm_id:   role === 'farmer' && farm_id ? farm_id : null,
+        farm_id:   resolvedFarmId,
         is_active: true,
       })
       .select()
       .single();
 
     if (userErr) return { data: null, error: userErr };
+    await syncFarmEmailLink({ email: norm, role, farmId: resolvedFarmId });
     return {
       data: {
         account_id: userRow.user_id,
@@ -258,10 +286,19 @@ export async function createAccount({ email, full_name, role, farm_id, notes }) 
  * Update role / linked farm / name / notes of an existing account.
  */
 export async function updateAccount(accountId, { email, full_name, role, farm_id, notes }) {
+  const { data: existingAcc } = await supabase
+    .from('authorized_accounts')
+    .select('email, farm_id')
+    .eq('account_id', accountId)
+    .maybeSingle();
+
+  const resolvedFarmId = role === 'farmer' && farm_id ? farm_id : null;
+  const resolvedEmail  = normalizeEmail(email || existingAcc?.email);
+
   const patch = {
     full_name: full_name?.trim() || null,
     role,
-    farm_id:   role === 'farmer' && farm_id ? farm_id : null,
+    farm_id:   resolvedFarmId,
     notes:     notes?.trim() || null,
   };
 
@@ -272,16 +309,21 @@ export async function updateAccount(accountId, { email, full_name, role, farm_id
     .select()
     .single();
 
-  if (!error && email) {
-    const norm = normalizeEmail(email);
+  if (!error && resolvedEmail) {
     const roleId = role === 'admin' ? 2 : role === 'farmer' ? 3 : 1;
     const userSync = {
       role,
       role_id: roleId,
-      farm_id: role === 'farmer' && farm_id ? farm_id : null,
+      farm_id: resolvedFarmId,
     };
     if (full_name?.trim()) userSync.full_name = full_name.trim();
-    await supabase.from('users').update(userSync).eq('username', norm);
+    await supabase.from('users').update(userSync).eq('username', resolvedEmail);
+    await syncFarmEmailLink({
+      email:          resolvedEmail,
+      role,
+      farmId:         resolvedFarmId,
+      previousFarmId: existingAcc?.farm_id ?? null,
+    });
   }
 
   if (error && isMissingTableError(error)) {
@@ -289,22 +331,40 @@ export async function updateAccount(accountId, { email, full_name, role, farm_id
     const userPatch = {
       role,
       role_id: roleId,
-      farm_id: role === 'farmer' && farm_id ? farm_id : null,
+      farm_id: resolvedFarmId,
     };
     if (full_name?.trim()) userPatch.full_name = full_name.trim();
 
+    let prevUserFarmId = null;
+    if (resolvedEmail) {
+      const { data: prevUser } = await supabase
+        .from('users')
+        .select('farm_id')
+        .eq('username', resolvedEmail)
+        .maybeSingle();
+      prevUserFarmId = prevUser?.farm_id ?? null;
+    }
+
     let query = supabase.from('users').update(userPatch);
-    if (email) {
-      query = query.eq('username', normalizeEmail(email));
+    if (resolvedEmail) {
+      query = query.eq('username', resolvedEmail);
     } else {
       query = query.eq('user_id', accountId);
     }
     const { data: uData, error: uErr } = await query.select().maybeSingle();
     if (uErr) return { data: null, error: uErr };
+
+    await syncFarmEmailLink({
+      email:          resolvedEmail || uData?.username,
+      role,
+      farmId:         resolvedFarmId,
+      previousFarmId: prevUserFarmId,
+    });
+
     return {
       data: {
         account_id: accountId,
-        email:      normalizeEmail(email || uData?.username),
+        email:      normalizeEmail(resolvedEmail || uData?.username),
         full_name:  uData?.full_name || full_name,
         role,
         farm_id:    userPatch.farm_id,
