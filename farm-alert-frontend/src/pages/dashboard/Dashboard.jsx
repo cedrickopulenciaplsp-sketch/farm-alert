@@ -6,7 +6,7 @@ import { getReports } from '../../services/reports';
 import { getOutbreaks } from '../../services/outbreaks';
 import { useRealtime } from '../../hooks/useRealtime';
 import { 
-  Warehouse, Siren, FileText, Thermometer, WarningCircle as AlertCircle, Plus, Heartbeat as HeartPulse, 
+  Warehouse, Siren, FileText, Thermometer, WarningCircle as AlertCircle, Heartbeat as HeartPulse, 
   TrendUp as TrendingUp, MapPin, Warning as AlertTriangle, ChartBar as BarChart2, Funnel as Filter, Calendar, 
   CaretUp as ChevronUp, CaretDown as ChevronDown, Minus, ClipboardText as ClipboardList, Skull, ShieldCheck, Lock
 } from '@phosphor-icons/react';
@@ -15,9 +15,6 @@ import {
   XAxis, YAxis, CartesianGrid, ResponsiveContainer
 } from 'recharts';
 import Card from '../../components/shared/Card';
-import Button from '../../components/shared/Button';
-import Modal from '../../components/shared/Modal';
-import ReportForm from '../../components/reports/ReportForm';
 import SkeletonLoader from '../../components/shared/SkeletonLoader';
 import MapWidget from '../../components/map/MapWidget';
 import MiniTrendChart from '../../components/analytics/MiniTrendChart';
@@ -162,8 +159,6 @@ export default function Dashboard() {
 
   // Tab State
   const [activeTab, setActiveTab] = useState('operational');
-  const [showReportModal, setShowReportModal] = useState(false);
-
   // Operational Dashboard State
   const [summary, setSummary] = useState(null);
   const [recentActivity, setRecentActivity] = useState([]);
@@ -409,31 +404,7 @@ export default function Dashboard() {
           <h1 className={styles.pageTitle}>Situational Overview</h1>
           <p className={styles.pageSubtitle}>San Pablo City Veterinary Office — Livestock Health Monitoring</p>
         </div>
-        <div className={styles.headerActions}>
-          <Button id="dashboard-log-report-btn" variant="secondary" onClick={() => setShowReportModal(true)}>
-            <Plus size={15} /> Log Report
-          </Button>
-          <Button variant="primary" onClick={() => navigate('/farms/new')}>
-            <Plus size={15} /> Register Farm
-          </Button>
-        </div>
       </header>
-
-      {/* ── New Report Modal (Quick Action Shortcut) ──────────────────── */}
-      <Modal
-        isOpen={showReportModal}
-        onClose={() => setShowReportModal(false)}
-        title="Log New Disease Report"
-        size="lg"
-      >
-        <ReportForm
-          onSuccess={() => {
-            setShowReportModal(false);
-            loadDashboardData(false);
-          }}
-          onCancel={() => setShowReportModal(false)}
-        />
-      </Modal>
 
       {/* ── Metric Cards ────────────────────────────────────────── */}
       <div className={styles.metricsGrid}>
