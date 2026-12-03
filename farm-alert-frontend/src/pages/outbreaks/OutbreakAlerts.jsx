@@ -443,7 +443,7 @@ function IncidentCard({ outbreak, onDispatch, onResolve, onSopUpdate, onOpenDiff
                 num={4}
                 title="Quarantine Checkpoint Order"
                 authority="City Veterinarian"
-                state={isClosed ? styles.stepDone : styles.stepDanger}
+                state={`${styles.stepFullSpan} ${isClosed ? styles.stepDone : styles.stepDanger}`}
               >
                 {isAdmin && !isClosed ? (
                   <label className={styles.checkpointToggle}>
