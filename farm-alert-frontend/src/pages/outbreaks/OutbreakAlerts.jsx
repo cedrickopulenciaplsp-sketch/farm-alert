@@ -671,7 +671,7 @@ function ConfirmModal({ incident, onConfirm, onCancel, busy, error }) {
         <div className={styles.outcomeInputRow}>
           <Input
             id="outcome-final-mortalities"
-            label="Final Mortalities / Culled (heads)"
+            label="Final Mortalities / Culled"
             type="number"
             min={0}
             step={1}
@@ -679,11 +679,11 @@ function ConfirmModal({ incident, onConfirm, onCancel, busy, error }) {
             value={finalMortalities}
             onChange={handleDiedChange}
             disabled={busy}
-            hint="Total animals that died or were culled for this incident"
+            hint="Total heads died or culled"
           />
           <Input
             id="outcome-animals-saved"
-            label="Livestock Saved / Recovered (heads)"
+            label="Livestock Saved"
             type="number"
             min={0}
             step={1}
@@ -691,7 +691,7 @@ function ConfirmModal({ incident, onConfirm, onCancel, busy, error }) {
             value={animalsSaved}
             onChange={handleSavedChange}
             disabled={busy}
-            hint={herdTotal != null ? 'Auto-estimated from herd minus mortalities' : 'Animals recovered / remaining safe'}
+            hint={herdTotal != null ? 'Auto-estimated from herd minus mortalities' : 'Heads recovered / remaining safe'}
           />
         </div>
 
