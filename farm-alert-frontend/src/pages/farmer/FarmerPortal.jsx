@@ -11,6 +11,9 @@ import {
   PencilSimple as Edit2,
   Phone,
   Clock,
+  DeviceMobile,
+  DownloadSimple,
+  X,
 } from '@phosphor-icons/react';
 import { useAuth } from '../../context/AuthContext';
 import { useRealtime } from '../../hooks/useRealtime';
@@ -40,6 +43,49 @@ export default function FarmerPortal() {
   const [loading, setLoading]           = useState(true);
   const [reportModalOpen, setReportModalOpen] = useState(false);
   const [changeModalOpen, setChangeModalOpen] = useState(false);
+  const [installPrompt, setInstallPrompt]     = useState(() => window.__deferredPwaPrompt || null);
+  const [isStandalone, setIsStandalone]       = useState(
+    () => window.matchMedia?.('(display-mode: standalone)').matches || window.navigator.standalone === true
+  );
+  const [installBannerDismissed, setInstallBannerDismissed] = useState(
+    () => sessionStorage.getItem('farmalert_pwa_dismissed') === '1'
+  );
+  const isIosSafari = useMemo(() => {
+    const ua = window.navigator.userAgent || '';
+    const isIos = /iPad|iPhone|iPod/.test(ua);
+    const isSafari = /Safari/.test(ua) && !/CriOS|FxiOS|EdgiOS/.test(ua);
+    return isIos && isSafari;
+  }, []);
+
+  useEffect(() => {
+    const onInstallable = () => setInstallPrompt(window.__deferredPwaPrompt || null);
+    const onInstalled = () => {
+      setInstallPrompt(null);
+      setIsStandalone(true);
+    };
+    window.addEventListener('farmalert:pwa-installable', onInstallable);
+    window.addEventListener('farmalert:pwa-installed', onInstalled);
+    return () => {
+      window.removeEventListener('farmalert:pwa-installable', onInstallable);
+      window.removeEventListener('farmalert:pwa-installed', onInstalled);
+    };
+  }, []);
+
+  async function handleInstallApp() {
+    if (!installPrompt) return;
+    installPrompt.prompt();
+    const choice = await installPrompt.userChoice.catch(() => null);
+    window.__deferredPwaPrompt = null;
+    setInstallPrompt(null);
+    if (choice?.outcome === 'accepted') {
+      setIsStandalone(true);
+    }
+  }
+
+  function dismissInstallBanner() {
+    sessionStorage.setItem('farmalert_pwa_dismissed', '1');
+    setInstallBannerDismissed(true);
+  }
 
   const loadPortalData = useCallback(async () => {
     const [fRes, rRes, oRes, cRes, crRes] = await Promise.all([
@@ -240,6 +286,47 @@ export default function FarmerPortal() {
           </button>
         </div>
       </section>
+
+      {/* ── Installable Mobile App Prompt (Android PWA / iOS Home Screen) ── */}
+      {!isStandalone && !installBannerDismissed && (installPrompt || isIosSafari) && (
+        <div className={styles.installBanner} role="region" aria-label="Install FarmAlert Mobile App">
+          <div className={styles.installBannerInfo}>
+            <div className={styles.installBannerIcon}>
+              <DeviceMobile size={18} weight="duotone" aria-hidden="true" />
+            </div>
+            <div>
+              <p className={styles.installBannerTitle}>Install FarmAlert Mobile App</p>
+              <p className={styles.installBannerSub}>
+                {installPrompt
+                  ? 'Add to your home screen for one-tap access to disease reporting and barangay alerts.'
+                  : 'On iPhone/iPad: tap Share in Safari, then choose Add to Home Screen.'}
+              </p>
+            </div>
+          </div>
+          <div className={styles.installBannerActions}>
+            {installPrompt && (
+              <Button
+                id="farmer-install-pwa-btn"
+                variant="primary"
+                size="sm"
+                onClick={handleInstallApp}
+              >
+                <DownloadSimple size={14} aria-hidden="true" />
+                Install App
+              </Button>
+            )}
+            <button
+              type="button"
+              className={styles.installDismissBtn}
+              onClick={dismissInstallBanner}
+              aria-label="Dismiss install prompt"
+              title="Dismiss"
+            >
+              <X size={15} aria-hidden="true" />
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* ── Task 4.5: Localized GIS Buffer Zone & Barangay Advisory Card ──── */}
       {ownFarmOutbreaks.length > 0 ? (
