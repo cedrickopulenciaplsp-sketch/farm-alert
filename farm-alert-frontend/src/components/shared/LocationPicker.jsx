@@ -54,7 +54,7 @@ function MapFlyTo({ position }) {
 //   onChange(lat, lng)   — called whenever position changes
 //   disabled             — read-only mode
 // ---------------------------------------------------------------------------
-export default function LocationPicker({ latitude, longitude, onChange, disabled }) {
+export default function LocationPicker({ latitude, longitude, onChange, disabled, required = false }) {
   const position = latitude != null && longitude != null ? [latitude, longitude] : null;
 
   // Local text inputs — kept in sync with props
@@ -109,7 +109,11 @@ export default function LocationPicker({ latitude, longitude, onChange, disabled
       {!disabled && (
         <div className={styles.coordInputRow}>
           <div className={styles.coordField}>
-            <label htmlFor="coord-lat" className={styles.coordLabel}>Latitude <span style={{ fontWeight: 400, opacity: 0.7 }}>(Optional)</span></label>
+            <label htmlFor="coord-lat" className={styles.coordLabel}>
+              Latitude {required
+                ? <span style={{ color: 'var(--color-danger)' }}>*</span>
+                : <span style={{ fontWeight: 400, opacity: 0.7 }}>(Optional)</span>}
+            </label>
             <input
               id="coord-lat"
               type="number"
@@ -125,7 +129,11 @@ export default function LocationPicker({ latitude, longitude, onChange, disabled
             />
           </div>
           <div className={styles.coordField}>
-            <label htmlFor="coord-lng" className={styles.coordLabel}>Longitude <span style={{ fontWeight: 400, opacity: 0.7 }}>(Optional)</span></label>
+            <label htmlFor="coord-lng" className={styles.coordLabel}>
+              Longitude {required
+                ? <span style={{ color: 'var(--color-danger)' }}>*</span>
+                : <span style={{ fontWeight: 400, opacity: 0.7 }}>(Optional)</span>}
+            </label>
             <input
               id="coord-lng"
               type="number"

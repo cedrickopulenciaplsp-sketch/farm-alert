@@ -6,11 +6,6 @@ import { Input, Select } from '../shared/FormElements';
 import LocationPicker from '../shared/LocationPicker';
 import { createBarangay, updateBarangay } from '../../services/barangays';
 
-const DEFAULT_COORDS = {
-  latitude:  '14.069300',
-  longitude: '121.326500',
-};
-
 export default function BarangayModal({
   isOpen,
   onClose,
@@ -25,8 +20,8 @@ export default function BarangayModal({
     classification: '0',
     contact_person: '',
     contact_number: '',
-    latitude:       DEFAULT_COORDS.latitude,
-    longitude:      DEFAULT_COORDS.longitude,
+    latitude:       '',
+    longitude:      '',
     is_active:      true,
   });
 
@@ -45,8 +40,8 @@ export default function BarangayModal({
         classification: String(initialData.classification ?? 0),
         contact_person: initialData.contact_person ?? '',
         contact_number: initialData.contact_number ?? '',
-        latitude:       initialData.latitude  != null ? String(Number(initialData.latitude).toFixed(6))  : DEFAULT_COORDS.latitude,
-        longitude:      initialData.longitude != null ? String(Number(initialData.longitude).toFixed(6)) : DEFAULT_COORDS.longitude,
+        latitude:       initialData.latitude  != null ? String(Number(initialData.latitude).toFixed(6))  : '',
+        longitude:      initialData.longitude != null ? String(Number(initialData.longitude).toFixed(6)) : '',
         is_active:      initialData.is_active ?? true,
       });
     } else {
@@ -55,8 +50,8 @@ export default function BarangayModal({
         classification: '0',
         contact_person: '',
         contact_number: '',
-        latitude:       DEFAULT_COORDS.latitude,
-        longitude:      DEFAULT_COORDS.longitude,
+        latitude:       '',
+        longitude:      '',
         is_active:      true,
       });
     }
@@ -88,12 +83,16 @@ export default function BarangayModal({
       }
     }
 
-    const lat = parseFloat(form.latitude);
-    const lng = parseFloat(form.longitude);
-    if (isNaN(lat) || lat < -90 || lat > 90) {
-      nextErrors.coords = 'Please provide a valid latitude (-90 to 90).';
-    } else if (isNaN(lng) || lng < -180 || lng > 180) {
-      nextErrors.coords = 'Please provide a valid longitude (-180 to 180).';
+    if (form.latitude === '' || form.longitude === '') {
+      nextErrors.coords = 'Please click on the map or enter the official Barangay Hall latitude and longitude.';
+    } else {
+      const lat = parseFloat(form.latitude);
+      const lng = parseFloat(form.longitude);
+      if (isNaN(lat) || lat < -90 || lat > 90) {
+        nextErrors.coords = 'Please provide a valid latitude (-90 to 90).';
+      } else if (isNaN(lng) || lng < -180 || lng > 180) {
+        nextErrors.coords = 'Please provide a valid longitude (-180 to 180).';
+      }
     }
 
     setErrors(nextErrors);
@@ -211,6 +210,7 @@ export default function BarangayModal({
           </p>
 
           <LocationPicker
+            required
             latitude={form.latitude !== '' ? Number(form.latitude) : null}
             longitude={form.longitude !== '' ? Number(form.longitude) : null}
             disabled={submitting}
