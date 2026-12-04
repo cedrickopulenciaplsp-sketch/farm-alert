@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback, useMemo } from 'react';
 import {
   MagnifyingGlass as Search,
   MapPin,
+  Plus,
   PencilSimple as Edit2,
   CheckCircle as CheckCircle2,
   Prohibit as Ban,
@@ -79,6 +80,11 @@ export default function BarangayManagement() {
     return { total, rural, urban, active };
   }, [barangays]);
 
+  function handleOpenCreate() {
+    setEditingBarangay(null);
+    setModalOpen(true);
+  }
+
   function handleOpenEdit(barangay) {
     setEditingBarangay(barangay);
     setModalOpen(true);
@@ -129,6 +135,15 @@ export default function BarangayManagement() {
             Manage San Pablo City barangays and official Barangay Hall GPS coordinates for automatic farm georeferencing.
           </p>
         </div>
+        <Button
+          id="add-barangay-btn"
+          variant="primary"
+          size="md"
+          onClick={handleOpenCreate}
+        >
+          <Plus size={16} weight="bold" aria-hidden="true" />
+          Add Barangay
+        </Button>
       </header>
 
       {/* ── KPI Summary Row ──────────────────────────────────────────────── */}
@@ -349,7 +364,7 @@ export default function BarangayManagement() {
         </Card>
       )}
 
-      {/* ── Edit Barangay Modal ──────────────────────────────────────────── */}
+      {/* ── Add / Edit Barangay Modal ────────────────────────────────────── */}
       <BarangayModal
         isOpen={modalOpen}
         onClose={() => setModalOpen(false)}
