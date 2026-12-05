@@ -13,6 +13,7 @@ import MapWidget, { hasActiveIncident } from '../../components/map/MapWidget';
 import LoadingSpinner from '../../components/shared/LoadingSpinner';
 import Card from '../../components/shared/Card';
 import Button from '../../components/shared/Button';
+import FarmSelect from '../../components/shared/FarmSelect';
 import SmsBroadcastModal from '../../components/sms/SmsBroadcastModal';
 import { useAuth } from '../../context/AuthContext';
 import styles from './DiseaseMap.module.css';
@@ -76,6 +77,7 @@ export default function DiseaseMap() {
   const [loading, setLoading]           = useState(true);
   const [speciesFilter, setSpeciesFilter] = useState('all'); // 'all' | 'Swine' | 'Poultry'
   const [focusTarget, setFocusTarget]   = useState(null);
+  const [searchedFarmId, setSearchedFarmId] = useState('');
   const [smsModalOpen, setSmsModalOpen] = useState(false);
 
   const loadFarms = useCallback(async () => {
@@ -124,7 +126,21 @@ export default function DiseaseMap() {
 
   function handleSpeciesChange(nextKey) {
     setSpeciesFilter(nextKey);
+    setSearchedFarmId('');
     setFocusTarget(null);
+  }
+
+  function handleSearchFarmChange(e) {
+    const nextId = e.target.value;
+    setSearchedFarmId(nextId);
+    if (!nextId) {
+      setFocusTarget(null);
+      return;
+    }
+    const targetFarm = visibleFarms.find((f) => String(f.farm_id) === String(nextId));
+    if (targetFarm) {
+      handleFocusFarm(targetFarm);
+    }
   }
 
   const { quarantineFarms, surveillanceFarms } = useMemo(() => {
@@ -170,24 +186,39 @@ export default function DiseaseMap() {
           </p>
         </div>
 
-        <div className={styles.speciesTabs} role="tablist" aria-label="Segregate map by livestock species">
-          {SPECIES_TABS.map((tab) => {
-            const active = speciesFilter === tab.key;
-            return (
-              <button
-                key={tab.key}
-                id={`map-species-${tab.key.toLowerCase()}-tab`}
-                type="button"
-                role="tab"
-                aria-selected={active}
-                className={`${styles.speciesTab} ${active ? styles.speciesTabActive : ''}`}
-                onClick={() => handleSpeciesChange(tab.key)}
-              >
-                <span>{tab.label}</span>
-                <span className={styles.speciesCount}>{speciesCounts[tab.key]}</span>
-              </button>
-            );
-          })}
+        <div className={styles.headerControls}>
+          <div className={styles.farmFinder}>
+            <FarmSelect
+              id="map-farm-search"
+              label=""
+              value={searchedFarmId}
+              farms={visibleFarms}
+              onChange={handleSearchFarmChange}
+              placeholder="Locate farm or owner on map..."
+              allowEmpty
+              emptyLabel="Clear selection"
+            />
+          </div>
+
+          <div className={styles.speciesTabs} role="tablist" aria-label="Segregate map by livestock species">
+            {SPECIES_TABS.map((tab) => {
+              const active = speciesFilter === tab.key;
+              return (
+                <button
+                  key={tab.key}
+                  id={`map-species-${tab.key.toLowerCase()}-tab`}
+                  type="button"
+                  role="tab"
+                  aria-selected={active}
+                  className={`${styles.speciesTab} ${active ? styles.speciesTabActive : ''}`}
+                  onClick={() => handleSpeciesChange(tab.key)}
+                >
+                  <span>{tab.label}</span>
+                  <span className={styles.speciesCount}>{speciesCounts[tab.key]}</span>
+                </button>
+              );
+            })}
+          </div>
         </div>
       </header>
 

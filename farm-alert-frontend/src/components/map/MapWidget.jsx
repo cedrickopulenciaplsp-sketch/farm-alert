@@ -17,23 +17,51 @@ import MapTileSwitcher from './MapTileSwitcher';
 // ── Fix default Leaflet icons (must run once, module-level) ──────────────────
 delete L.Icon.Default.prototype._getIconUrl;
 
-const safeIcon = new L.Icon({
-  iconUrl: 'https://raw.githubusercontent.com/pointhi/leaflet-color-markers/master/img/marker-icon-2x-green.png',
-  shadowUrl: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/0.7.7/images/marker-shadow.png',
-  iconSize: [25, 41], iconAnchor: [12, 41], popupAnchor: [1, -34], shadowSize: [41, 41],
-});
+const SHADOW_URL = 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/0.7.7/images/marker-shadow.png';
+const PIN_URLS = {
+  safe:   'https://raw.githubusercontent.com/pointhi/leaflet-color-markers/master/img/marker-icon-2x-green.png',
+  danger: 'https://raw.githubusercontent.com/pointhi/leaflet-color-markers/master/img/marker-icon-2x-red.png',
+  closed: 'https://raw.githubusercontent.com/pointhi/leaflet-color-markers/master/img/marker-icon-2x-black.png',
+};
 
-const dangerIcon = new L.Icon({
-  iconUrl: 'https://raw.githubusercontent.com/pointhi/leaflet-color-markers/master/img/marker-icon-2x-red.png',
-  shadowUrl: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/0.7.7/images/marker-shadow.png',
-  iconSize: [25, 41], iconAnchor: [12, 41], popupAnchor: [1, -34], shadowSize: [41, 41],
-});
+function escapeHtml(text) {
+  return String(text || '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
 
-const closedIcon = new L.Icon({
-  iconUrl: 'https://raw.githubusercontent.com/pointhi/leaflet-color-markers/master/img/marker-icon-2x-black.png',
-  shadowUrl: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/0.7.7/images/marker-shadow.png',
-  iconSize: [25, 41], iconAnchor: [12, 41], popupAnchor: [1, -34], shadowSize: [41, 41],
-});
+const labeledIconCache = new Map();
+
+function getLabeledPinIcon(variant, labelText) {
+  const safeText = (labelText || '').trim();
+  const key = `${variant}::${safeText}`;
+  if (labeledIconCache.has(key)) return labeledIconCache.get(key);
+
+  const iconUrl = PIN_URLS[variant] || PIN_URLS.safe;
+  const escaped = escapeHtml(safeText);
+  const labelHtml = escaped
+    ? `<span style="position:absolute;left:27px;top:6px;background:rgba(248,250,252,0.88);color:#64748b;border:1px solid rgba(148,163,184,0.48);font-family:var(--font-body),system-ui,sans-serif;font-size:10.5px;font-weight:600;line-height:1.2;padding:2px 7px;border-radius:999px;max-width:128px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;pointer-events:none;box-shadow:0 1px 2px rgba(15,23,42,0.08);">${escaped}</span>`
+    : '';
+
+  const icon = L.divIcon({
+    className: 'fa-pin-div-icon',
+    iconSize: [25, 41],
+    iconAnchor: [12, 41],
+    popupAnchor: [1, -34],
+    tooltipAnchor: [12, -34],
+    html: `<div style="position:relative;width:25px;height:41px;background:transparent;">
+      <img src="${SHADOW_URL}" alt="" style="position:absolute;left:0;top:0;width:41px;height:41px;pointer-events:none;" />
+      <img src="${iconUrl}" alt="" style="position:relative;width:25px;height:41px;display:block;" />
+      ${labelHtml}
+    </div>`,
+  });
+
+  labeledIconCache.set(key, icon);
+  return icon;
+}
 
 /**
  * A farm has an active incident only when there is an open (non-Resolved)
@@ -53,10 +81,13 @@ export function hasQuarantineZones(farm) {
   return hasActiveIncident(farm);
 }
 
-function resolveIcon(farm) {
-  if (farm.farm_status === 'Temporarily Closed') return closedIcon;
-  if (hasActiveIncident(farm)) return dangerIcon;
-  return safeIcon;
+function resolveIcon(farm, showLabels = true) {
+  const variant =
+    farm.farm_status === 'Temporarily Closed' ? 'closed' :
+    hasActiveIncident(farm)                   ? 'danger' :
+                                                'safe';
+  const label = showLabels ? (farm.farm_name || farm.owner_name || '') : '';
+  return getLabeledPinIcon(variant, label);
 }
 
 function resolveZIndex(farm) {
@@ -260,6 +291,7 @@ export default function MapWidget({
   className = '',
   style = {},
   focusTarget = null,
+  showLabels = true,
 }) {
   const markerRefs = useRef({});
   const validFarms = farms.filter(f => f.latitude && f.longitude);
@@ -324,7 +356,7 @@ export default function MapWidget({
           <Marker
             key={farm.farm_id}
             position={position}
-            icon={resolveIcon(farm)}
+            icon={resolveIcon(farm, showLabels)}
             zIndexOffset={resolveZIndex(farm)}
             eventHandlers={{
               click: (e) => e.target.closeTooltip(),

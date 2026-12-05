@@ -15,6 +15,19 @@
   gap: 1rem;
 }
 
+.headerControls {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.farmFinder {
+  min-width: 260px;
+  max-width: 340px;
+  flex: 1 1 260px;
+}
+
 .speciesTabs {
   display: inline-flex;
   align-items: center;
