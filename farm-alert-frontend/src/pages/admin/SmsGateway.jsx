@@ -5,6 +5,7 @@ import {
   ArrowsClockwise as RefreshCw,
   CheckCircle as CheckCircle2,
   WarningCircle as AlertCircle,
+  Warning as AlertTriangle,
   ShieldCheck,
   Info,
   Key,
@@ -23,6 +24,7 @@ import {
   getSmsGatewayConfig,
   saveSmsGatewayConfig,
 } from '../../services/sms';
+import { getFarms, getBarangays } from '../../services/farms';
 import { writeAuditLog } from '../../services/admin';
 import { useAuth } from '../../context/AuthContext';
 import styles from './SmsGateway.module.css';
@@ -50,9 +52,11 @@ export default function SmsGateway() {
   const [loadingAccount, setLoadingAccount] = useState(true);
 
   const [phoneInput, setPhoneInput] = useState('');
-  const [messageInput, setMessageInput] = useState(PRESET_MESSAGES.quarantine);
+  const [confirmUnregistered, setConfirmUnregistered] = useState(false);
+  const [messageInput, setMessageInput] = useState(PRESET_MESSAGES.test);
   const [sending, setSending] = useState(false);
   const [sendError, setSendError] = useState('');
+  const [registeredContacts, setRegisteredContacts] = useState([]);
   const [dispatchLog, setDispatchLog] = useState(() => {
     try {
       const saved = localStorage.getItem('farmalert_sms_dispatch_log');
@@ -110,9 +114,11 @@ export default function SmsGateway() {
   useEffect(() => {
     let active = true;
     async function init() {
-      const [accRes, cfgRes] = await Promise.all([
+      const [accRes, cfgRes, farmsRes, brgyRes] = await Promise.all([
         getSmsAccountStatus(),
         getSmsGatewayConfig(),
+        getFarms(),
+        getBarangays(),
       ]);
       if (!active) return;
       if (accRes.error) {
@@ -130,6 +136,29 @@ export default function SmsGateway() {
         setCfgHasKey(Boolean(cfgRes.data.has_api_key));
         setCfgKeyLast4(cfgRes.data.key_last4 || '');
       }
+
+      const list = [];
+      for (const f of farmsRes.data ?? []) {
+        const phone = normalizePhNumber(f.contact_number || '');
+        if (!phone) continue;
+        list.push({
+          key: `farm-${f.farm_id}`,
+          kind: 'farm',
+          phone,
+          label: `${f.farm_name} (Brgy. ${f.barangay_name || 'San Pablo'})`,
+        });
+      }
+      for (const b of brgyRes.data ?? []) {
+        const phone = normalizePhNumber(b.contact_number || '');
+        if (!phone) continue;
+        list.push({
+          key: `brgy-${b.barangay_id}`,
+          kind: 'barangay',
+          phone,
+          label: `${b.contact_person || 'Barangay Focal'} - Brgy. ${b.barangay_name}`,
+        });
+      }
+      setRegisteredContacts(list);
       setLoadingAccount(false);
     }
     init();
@@ -138,6 +167,27 @@ export default function SmsGateway() {
 
   const metrics = useMemo(() => getSmsMetrics(messageInput), [messageInput]);
   const phoneValid = useMemo(() => isValidPhNumber(phoneInput), [phoneInput]);
+  const normalizedPhone = useMemo(() => normalizePhNumber(phoneInput), [phoneInput]);
+
+  const matchedContact = useMemo(() => {
+    if (!normalizedPhone) return null;
+    const matches = registeredContacts.filter((c) => c.phone === normalizedPhone);
+    if (matches.length === 0) return null;
+    const farmMatches = matches.filter((m) => m.kind === 'farm');
+    if (farmMatches.length > 0) {
+      return {
+        kind: 'farm',
+        label: farmMatches.map((m) => m.label).join(', '),
+      };
+    }
+    return matches[0];
+  }, [normalizedPhone, registeredContacts]);
+
+  function handlePhoneChange(nextVal) {
+    setPhoneInput(nextVal);
+    setConfirmUnregistered(false);
+    setSendError('');
+  }
 
   async function handleSendTest(e) {
     e.preventDefault();
@@ -147,13 +197,17 @@ export default function SmsGateway() {
       setSendError('Enter a valid Philippine mobile number (e.g. 09171234567).');
       return;
     }
+    if (!matchedContact && !confirmUnregistered) {
+      setSendError('Please confirm manual CVO outreach before sending SMS to an unregistered number.');
+      return;
+    }
     if (metrics.length === 0) {
       setSendError('SMS message body cannot be empty.');
       return;
     }
 
     setSending(true);
-    const normalized = normalizePhNumber(phoneInput);
+    const normalized = normalizedPhone;
     const { data, error } = await sendSmsAlert({
       number: normalized,
       message: metrics.text,
@@ -194,9 +248,13 @@ export default function SmsGateway() {
         ...prev,
       ]);
 
+      const recipientTag = matchedContact
+        ? `${matchedContact.kind === 'farm' ? 'Registered Farm' : 'Barangay Focal'}: ${matchedContact.label}`
+        : 'Unregistered Manual Outreach';
+
       await writeAuditLog({
         userId: profile?.user_id,
-        action: `Executed SMS Diagnostic Test to ${normalized} (${isLiveDelivered ? 'Delivered' : 'Pending Approval'})`,
+        action: `Executed SMS Dispatch to ${normalized} [${recipientTag}] (${isLiveDelivered ? 'Delivered' : 'Pending Approval'})`,
         targetTable: 'outbreak_alerts',
         targetId: 'sms_diagnostic',
       });
@@ -330,6 +388,28 @@ export default function SmsGateway() {
           <Card.Header title="Live SMS Diagnostic Test Bench" />
           <Card.Body>
             <form onSubmit={handleSendTest} className={styles.form}>
+              {registeredContacts.length > 0 && (
+                <div className={styles.fieldGroup}>
+                  <label htmlFor="quick-select-registered-contact" className={styles.label}>
+                    Quick Select Registered Contact (Optional)
+                  </label>
+                  <select
+                    id="quick-select-registered-contact"
+                    className={styles.input}
+                    value={matchedContact ? normalizedPhone : ''}
+                    onChange={(e) => handlePhoneChange(e.target.value)}
+                    disabled={sending}
+                  >
+                    <option value="">-- Enter number manually or pick a registered contact --</option>
+                    {registeredContacts.map((c) => (
+                      <option key={c.key} value={c.phone}>
+                        [{c.kind === 'farm' ? 'Farm' : 'Barangay Focal'}] {c.label} - {c.phone}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              )}
+
               <div className={styles.fieldGroup}>
                 <label htmlFor="test-sms-number" className={styles.label}>
                   Recipient Mobile Number (PH Format)
@@ -340,12 +420,44 @@ export default function SmsGateway() {
                   className={styles.input}
                   placeholder="09171234567"
                   value={phoneInput}
-                  onChange={(e) => setPhoneInput(e.target.value)}
+                  onChange={(e) => handlePhoneChange(e.target.value)}
                   disabled={sending}
                 />
                 <span className={styles.fieldHint}>
                   Supports 11-digit Philippine mobile numbers (09XXXXXXXXX or +639XXXXXXXXX).
                 </span>
+
+                {phoneValid && matchedContact && (
+                  <div className={matchedContact.kind === 'farm' ? styles.matchFarm : styles.matchBarangay}>
+                    <ShieldCheck size={15} style={{ flexShrink: 0 }} />
+                    <span>
+                      {matchedContact.kind === 'farm' ? 'Registered Farm:' : 'Barangay Focal:'} {matchedContact.label}
+                    </span>
+                  </div>
+                )}
+
+                {phoneValid && !matchedContact && (
+                  <div className={styles.unregWarnBox}>
+                    <div className={styles.unregWarnHeader}>
+                      <AlertTriangle size={15} style={{ flexShrink: 0, marginTop: 1 }} />
+                      <span>
+                        <strong>Not in Farm Registry or Disease Map:</strong> CVO can still reach unregistered backyard raisers, barangay personnel, or test phones manually after confirmation.
+                      </span>
+                    </div>
+                    <label className={styles.confirmCheckLabel}>
+                      <input
+                        id="confirm-unregistered-sms"
+                        type="checkbox"
+                        checked={confirmUnregistered}
+                        onChange={(e) => {
+                          setConfirmUnregistered(e.target.checked);
+                          if (e.target.checked) setSendError('');
+                        }}
+                      />
+                      <span>Confirm manual outreach to unregistered number ({normalizedPhone})</span>
+                    </label>
+                  </div>
+                )}
               </div>
 
               <div className={styles.fieldGroup}>

@@ -245,6 +245,61 @@
   font-size: var(--text-xs);
 }
 
+.matchFarm {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.5rem 0.7rem;
+  border-radius: var(--radius-sm);
+  background: hsl(145, 63%, 94%);
+  border: 1px solid hsl(145, 50%, 80%);
+  color: hsl(145, 58%, 24%);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.matchBarangay {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.5rem 0.7rem;
+  border-radius: var(--radius-sm);
+  background: hsl(212, 92%, 95%);
+  border: 1px solid hsl(212, 72%, 82%);
+  color: hsl(212, 72%, 32%);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.unregWarnBox {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 0.65rem 0.75rem;
+  border-radius: var(--radius-sm);
+  background: hsl(38, 92%, 95%);
+  border: 1px solid hsl(38, 82%, 80%);
+  color: hsl(32, 85%, 26%);
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.unregWarnHeader {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.45rem;
+}
+
+.confirmCheckLabel {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-weight: 600;
+  color: hsl(32, 85%, 22%);
+  cursor: pointer;
+  padding-top: 0.15rem;
+}
+
 .rightCol {
   display: flex;
   flex-direction: column;
