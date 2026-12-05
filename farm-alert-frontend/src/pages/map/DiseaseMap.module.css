@@ -70,6 +70,38 @@
   color: #ffffff;
 }
 
+.farmNameRow {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  flex-wrap: wrap;
+}
+
+.speciesPill {
+  display: inline-flex;
+  align-items: center;
+  font-size: 10px;
+  font-weight: 700;
+  padding: 0.05rem 0.4rem;
+  border-radius: 999px;
+  line-height: 1.4;
+}
+
+.pillSwine {
+  background: hsl(340, 82%, 94%);
+  color: hsl(340, 72%, 38%);
+}
+
+.pillPoultry {
+  background: hsl(38, 92%, 92%);
+  color: hsl(32, 82%, 30%);
+}
+
+.pillBoth {
+  background: hsl(212, 85%, 94%);
+  color: hsl(212, 72%, 36%);
+}
+
 .pageTitle {
   font-family: var(--font-display);
   font-size: var(--text-2xl);

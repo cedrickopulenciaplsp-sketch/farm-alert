@@ -34,9 +34,40 @@ function farmMatchesSpecies(farm, speciesKey) {
 
 function outbreakMatchesSpecies(farm, speciesKey) {
   if (speciesKey === 'all') return true;
+  const dName = (farm.latest_disease || '').toLowerCase();
+  const isSwineOnlyName =
+    dName.includes('foot-and-mouth') ||
+    dName.includes('foot and mouth') ||
+    /\bfmd\b/.test(dName) ||
+    dName.includes('african swine') ||
+    /\basf\b/.test(dName) ||
+    dName.includes('swine cholera') ||
+    dName.includes('classical swine fever');
+  const isPoultryOnlyName =
+    dName.includes('avian') ||
+    dName.includes('bird flu') ||
+    dName.includes('newcastle') ||
+    dName.includes('fowl') ||
+    dName.includes('coryza');
+
+  if (speciesKey === 'Poultry' && isSwineOnlyName) return false;
+  if (speciesKey === 'Swine' && isPoultryOnlyName) return false;
+
   const ot = (farm.outbreak_livestock_type || '').trim();
   if (!ot || ot === 'Both') return true;
   return ot === speciesKey;
+}
+
+function SpeciesPill({ typeName }) {
+  const t = (typeName || '').trim();
+  if (!t) return null;
+  const cls =
+    t === 'Swine'
+      ? styles.pillSwine
+      : t === 'Poultry'
+      ? styles.pillPoultry
+      : styles.pillBoth;
+  return <span className={`${styles.speciesPill} ${cls}`}>{t}</span>;
 }
 
 export default function DiseaseMap() {
@@ -190,7 +221,10 @@ export default function DiseaseMap() {
                       >
                         <Activity size={14} color="var(--color-danger)" style={{ flexShrink: 0, marginTop: 2 }} />
                         <div>
-                          <strong>{f.farm_name}</strong>
+                          <div className={styles.farmNameRow}>
+                            <strong>{f.farm_name}</strong>
+                            <SpeciesPill typeName={f.livestock_type_name} />
+                          </div>
                           <p>{f.latest_disease} ({f.barangay_name})</p>
                         </div>
                       </button>
@@ -243,6 +277,7 @@ export default function DiseaseMap() {
                                 <span className={styles.exposureFarmBrgy}>
                                   <MapPin size={10} aria-hidden="true" />
                                   {farm.barangay_name}
+                                  <SpeciesPill typeName={farm.livestock_type_name} />
                                 </span>
                               </div>
                               <span className={`${styles.distanceTag} ${styles.distanceQuarantine}`}>
@@ -283,6 +318,7 @@ export default function DiseaseMap() {
                                 <span className={styles.exposureFarmBrgy}>
                                   <MapPin size={10} aria-hidden="true" />
                                   {farm.barangay_name}
+                                  <SpeciesPill typeName={farm.livestock_type_name} />
                                 </span>
                               </div>
                               <span className={`${styles.distanceTag} ${styles.distanceSurveillance}`}>

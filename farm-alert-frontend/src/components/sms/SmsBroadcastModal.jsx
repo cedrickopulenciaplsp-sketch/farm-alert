@@ -17,6 +17,9 @@ import {
   getSmsMetrics,
   isValidPhNumber,
   normalizePhNumber,
+  getSmsDispatchHistory,
+  logSmsDispatch,
+  formatRelativeSmsTime,
 } from '../../services/sms';
 import { writeAuditLog } from '../../services/admin';
 import { useAuth } from '../../context/AuthContext';
@@ -42,12 +45,14 @@ export default function SmsBroadcastModal({
     const q = quarantineFarms.map(item => ({
       ...item,
       zoneType: 'quarantine',
+      outbreakKey: `${item.nearestOutbreak?.farm_id || 'unknown'}:${item.nearestOutbreak?.latest_disease || 'Alert'}`,
       normalizedPhone: normalizePhNumber(item.farm?.contact_number || ''),
       hasValidPhone: isValidPhNumber(item.farm?.contact_number || ''),
     }));
     const s = surveillanceFarms.map(item => ({
       ...item,
       zoneType: 'surveillance',
+      outbreakKey: `${item.nearestOutbreak?.farm_id || 'unknown'}:${item.nearestOutbreak?.latest_disease || 'Alert'}`,
       normalizedPhone: normalizePhNumber(item.farm?.contact_number || ''),
       hasValidPhone: isValidPhNumber(item.farm?.contact_number || ''),
     }));
@@ -70,23 +75,43 @@ export default function SmsBroadcastModal({
   const [dispatching, setDispatching] = useState(false);
   const [results, setResults] = useState({}); // { [farm_id]: { status, detail, simulated } }
   const [broadcastSummary, setBroadcastSummary] = useState(null);
+  const [historyEntries, setHistoryEntries] = useState([]);
 
   useEffect(() => {
     if (!isOpen) return;
     let active = true;
-    async function loadAccount() {
-      const { data, error } = await getSmsAccountStatus();
+    async function loadAccountAndHistory() {
+      const [accRes, histRes] = await Promise.all([
+        getSmsAccountStatus(),
+        getSmsDispatchHistory(150),
+      ]);
       if (!active) return;
-      if (error) {
-        setAccountErr(error);
+      if (accRes.error) {
+        setAccountErr(accRes.error);
       } else {
-        setAccountInfo(data);
+        setAccountInfo(accRes.data);
       }
+      const logs = histRes.data ?? [];
+      setHistoryEntries(logs);
+
+      // Default checkboxes: auto-uncheck ONLY farms already sent for THIS exact outbreak (never blocks new outbreaks or manual re-check)
+      const autoSelected = validRecipients
+        .filter((item) => {
+          const alreadySameOutbreak = logs.some(
+            (h) =>
+              h.number === item.normalizedPhone &&
+              h.statusType !== 'error' &&
+              h.outbreakKey === item.outbreakKey
+          );
+          return !alreadySameOutbreak;
+        })
+        .map((item) => item.farm.farm_id);
+      setSelectedIds(autoSelected);
       setCheckingAccount(false);
     }
-    loadAccount();
+    loadAccountAndHistory();
     return () => { active = false; };
-  }, [isOpen]);
+  }, [isOpen, validRecipients]);
 
   const selectedRecipients = useMemo(
     () => validRecipients.filter(item => selectedIds.includes(item.farm.farm_id)),
@@ -156,22 +181,49 @@ export default function SmsBroadcastModal({
         message: msgText,
       });
 
+      const contactLabel = `${item.farm.farm_name} (Brgy. ${item.farm.barangay_name || 'San Pablo'})`;
+
       if (error) {
         failedCount += 1;
         setResults(prev => ({
           ...prev,
           [farmId]: { status: 'failed', detail: error, simulated: false },
         }));
+        await logSmsDispatch({
+          userId: profile?.user_id,
+          number: item.normalizedPhone,
+          classification: 'Registered Farm',
+          contactLabel,
+          status: 'Failed',
+          statusType: 'error',
+          detail: error,
+          messageText: msgText,
+          source: 'disease_map_broadcast',
+          outbreakKey: item.outbreakKey,
+        });
       } else if (data?.simulated) {
         simulatedCount += 1;
+        const simStatus = data.gatewayStatus || 'Queued (Pending Gateway Approval)';
         setResults(prev => ({
           ...prev,
           [farmId]: {
             status: 'simulated',
-            detail: data.gatewayStatus || 'Queued (Pending Gateway Approval)',
+            detail: simStatus,
             simulated: true,
           },
         }));
+        await logSmsDispatch({
+          userId: profile?.user_id,
+          number: item.normalizedPhone,
+          classification: 'Registered Farm',
+          contactLabel,
+          status: simStatus,
+          statusType: 'warn',
+          detail: 'Broadcast from Disease Map',
+          messageText: msgText,
+          source: 'disease_map_broadcast',
+          outbreakKey: item.outbreakKey,
+        });
       } else {
         sentCount += 1;
         setResults(prev => ({
@@ -182,8 +234,23 @@ export default function SmsBroadcastModal({
             simulated: false,
           },
         }));
+        await logSmsDispatch({
+          userId: profile?.user_id,
+          number: item.normalizedPhone,
+          classification: 'Registered Farm',
+          contactLabel,
+          status: 'Sent via Telco',
+          statusType: 'success',
+          detail: 'Broadcast from Disease Map',
+          messageText: msgText,
+          source: 'disease_map_broadcast',
+          outbreakKey: item.outbreakKey,
+        });
       }
     }
+
+    const histRes = await getSmsDispatchHistory(150);
+    if (histRes.data) setHistoryEntries(histRes.data);
 
     await writeAuditLog({
       userId: profile?.user_id,
@@ -226,7 +293,7 @@ export default function SmsBroadcastModal({
               variant="danger"
               onClick={handleDispatch}
               loading={dispatching}
-              disabled={selectedRecipients.length === 0 || activeMetrics.length === 0}
+              disabled={checkingAccount || selectedRecipients.length === 0 || activeMetrics.length === 0}
             >
               <PaperPlaneTilt size={15} weight="duotone" />
               {dispatching ? 'Broadcasting...' : `Send SMS (${selectedRecipients.length})`}
@@ -355,9 +422,15 @@ export default function SmsBroadcastModal({
             </div>
           ) : (
             <div className={styles.recipientList}>
-              {validRecipients.map(({ farm, minDistance, zoneType, normalizedPhone }) => {
+              {validRecipients.map(({ farm, minDistance, zoneType, normalizedPhone, outbreakKey }) => {
                 const isChecked = selectedIds.includes(farm.farm_id);
                 const statusInfo = results[farm.farm_id];
+                const sameOutbreakSent = historyEntries.find(
+                  (h) => h.number === normalizedPhone && h.statusType !== 'error' && h.outbreakKey === outbreakKey
+                );
+                const anyOutbreakSent = historyEntries.find(
+                  (h) => h.number === normalizedPhone && h.statusType !== 'error'
+                );
 
                 return (
                   <label key={farm.farm_id} className={styles.recipientRow}>
@@ -370,6 +443,7 @@ export default function SmsBroadcastModal({
                     <div className={styles.recipientMain}>
                       <div className={styles.recipientTop}>
                         <span className={styles.farmName}>{farm.farm_name}</span>
+                        <span className={styles.clsRegisteredTag}>Registered Farm</span>
                         <span
                           className={`${styles.zoneTag} ${
                             zoneType === 'quarantine' ? styles.zoneQuarantine : styles.zoneSurveillance
@@ -384,6 +458,21 @@ export default function SmsBroadcastModal({
                         <strong>{normalizedPhone}</strong>
                       </div>
                     </div>
+
+                    {!statusInfo && (
+                      sameOutbreakSent ? (
+                        <span
+                          className={styles.histBadgeSent}
+                          title={`Sent for this incident by ${sameOutbreakSent.sentBy}. Check box to send follow-up.`}
+                        >
+                          Already Sent ({formatRelativeSmsTime(sameOutbreakSent.createdAt)} by {sameOutbreakSent.sentBy})
+                        </span>
+                      ) : (
+                        <span className={styles.histBadgeNone}>
+                          {anyOutbreakSent ? 'Not Yet Sent (New Outbreak)' : 'Not Yet Sent'}
+                        </span>
+                      )
+                    )}
 
                     {statusInfo && (
                       <span

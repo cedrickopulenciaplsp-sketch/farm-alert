@@ -299,3 +299,161 @@ export async function saveSmsGatewayConfig({
 
   return { error: null };
 }
+
+export const SMS_DISPATCH_TABLE = 'sms_dispatch';
+
+/**
+ * Build a searchable lookup directory of registered farm and barangay focal numbers.
+ */
+export function buildContactDirectory(farms = [], barangays = []) {
+  const list = [];
+  for (const f of farms) {
+    const phone = normalizePhNumber(f.contact_number || '');
+    if (!phone) continue;
+    list.push({
+      key: `farm-${f.farm_id}`,
+      farmId: f.farm_id,
+      kind: 'farm',
+      classification: 'Registered Farm',
+      phone,
+      label: `${f.farm_name} (Brgy. ${f.barangay_name || 'San Pablo'})`,
+    });
+  }
+  for (const b of barangays) {
+    const phone = normalizePhNumber(b.contact_number || '');
+    if (!phone) continue;
+    list.push({
+      key: `brgy-${b.barangay_id}`,
+      barangayId: b.barangay_id,
+      kind: 'barangay',
+      classification: 'Barangay Focal',
+      phone,
+      label: `${b.contact_person || 'Barangay Focal'} - Brgy. ${b.barangay_name}`,
+    });
+  }
+  return list;
+}
+
+/**
+ * Resolve a phone number against registered farm & barangay focal contacts.
+ */
+export function resolveRecipientContact(rawPhone, directory = []) {
+  const phone = normalizePhNumber(rawPhone || '');
+  if (!phone) return null;
+  const matches = directory.filter((c) => c.phone === phone);
+  if (matches.length === 0) return null;
+  const farmMatches = matches.filter((m) => m.kind === 'farm');
+  if (farmMatches.length > 0) {
+    return {
+      kind: 'farm',
+      classification: 'Registered Farm',
+      label: farmMatches.map((m) => m.label).join(', '),
+    };
+  }
+  return matches[0];
+}
+
+export function formatRelativeSmsTime(isoString) {
+  if (!isoString) return '';
+  const ts = new Date(isoString).getTime();
+  if (Number.isNaN(ts)) return '';
+  const diffSec = Math.max(0, Math.floor((Date.now() - ts) / 1000));
+  if (diffSec < 60) return 'just now';
+  if (diffSec < 3600) return `${Math.floor(diffSec / 60)}m ago`;
+  if (diffSec < 86400) return `${Math.floor(diffSec / 3600)}h ago`;
+  return new Date(isoString).toLocaleString('en-PH', {
+    month: 'short',
+    day: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+}
+
+function parseSmsDispatchRow(row) {
+  let meta = {};
+  if (row?.target_id) {
+    try {
+      meta = JSON.parse(row.target_id);
+    } catch {
+      meta = {};
+    }
+  }
+  const createdAt = row?.created_at || null;
+  const timestamp = createdAt
+    ? new Date(createdAt).toLocaleString('en-PH', {
+        month: 'short',
+        day: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit',
+      })
+    : '';
+
+  return {
+    id: row?.log_id ?? `${createdAt}-${Math.random()}`,
+    createdAt,
+    timestamp,
+    sentBy: row?.users?.full_name || 'City Veterinarian (Admin)',
+    number: meta.phone || '',
+    classification: meta.classification || 'Unregistered',
+    contactLabel: meta.contactLabel || '',
+    status: meta.status || 'Sent',
+    statusType: meta.statusType || 'success',
+    detail: meta.detail || '',
+    text: meta.text || row?.action || '',
+    source: meta.source || 'sms_gateway',
+    outbreakKey: meta.outbreakKey || null,
+  };
+}
+
+/**
+ * Record a single recipient SMS dispatch into shared Supabase audit_logs
+ * so all Admins see sent history, classification, and duplicate indicators in real time.
+ */
+export async function logSmsDispatch({
+  userId = null,
+  number = '',
+  classification = 'Unregistered',
+  contactLabel = '',
+  status = 'Sent via Telco',
+  statusType = 'success',
+  detail = '',
+  messageText = '',
+  source = 'sms_gateway',
+  outbreakKey = null,
+} = {}) {
+  const shortAction = `SMS [${classification}] ${number} - ${status}`.slice(0, 150);
+  const metadata = JSON.stringify({
+    phone: number,
+    classification,
+    contactLabel,
+    status,
+    statusType,
+    detail,
+    text: String(messageText || '').slice(0, 480),
+    source,
+    outbreakKey,
+  });
+
+  return writeAuditLog({
+    userId,
+    action: shortAction,
+    targetTable: SMS_DISPATCH_TABLE,
+    targetId: metadata,
+  });
+}
+
+/**
+ * Fetch shared SMS dispatch history across all Admins from audit_logs.
+ */
+export async function getSmsDispatchHistory(limit = 100) {
+  const { data, error } = await supabase
+    .from('audit_logs')
+    .select('log_id, action, target_table, target_id, created_at, users(full_name)')
+    .eq('target_table', SMS_DISPATCH_TABLE)
+    .order('created_at', { ascending: false })
+    .limit(limit);
+
+  if (error) return { data: [], error };
+  const parsed = (data ?? []).map(parseSmsDispatchRow).filter((r) => Boolean(r.number));
+  return { data: parsed, error: null };
+}

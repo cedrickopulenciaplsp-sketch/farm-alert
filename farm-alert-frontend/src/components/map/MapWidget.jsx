@@ -58,6 +58,70 @@ function resolveIcon(farm) {
   return safeIcon;
 }
 
+function resolveZIndex(farm) {
+  if (hasActiveIncident(farm)) return 1000;
+  if (farm.farm_status === 'Temporarily Closed') return 100;
+  return 200;
+}
+
+/**
+ * Separate pins that share identical coordinates (e.g. Barangay Hall fallback coords)
+ * in a small ~32m ring so overlapping Green pins never bury Red outbreak pins.
+ */
+function buildDisplayPositions(farms) {
+  const sorted = [...farms].sort((a, b) => {
+    const aInc = hasActiveIncident(a) ? 1 : 0;
+    const bInc = hasActiveIncident(b) ? 1 : 0;
+    if (aInc !== bInc) return aInc - bInc; // Draw healthy first, active incidents last (on top)
+    return String(a.farm_id).localeCompare(String(b.farm_id));
+  });
+
+  const groups = new Map();
+  for (const f of sorted) {
+    const key = `${Number(f.latitude).toFixed(5)},${Number(f.longitude).toFixed(5)}`;
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key).push(f);
+  }
+
+  const posById = new Map();
+  for (const list of groups.values()) {
+    if (list.length === 1) {
+      const only = list[0];
+      posById.set(only.farm_id, [Number(only.latitude), Number(only.longitude)]);
+      continue;
+    }
+
+    // Place highest-priority incident pin at exact center; fan others in a tiny ring
+    const ordered = [...list].sort((a, b) => {
+      const aInc = hasActiveIncident(a) ? 1 : 0;
+      const bInc = hasActiveIncident(b) ? 1 : 0;
+      return bInc - aInc;
+    });
+
+    const centerFarm = ordered[0];
+    const baseLat = Number(centerFarm.latitude);
+    const baseLng = Number(centerFarm.longitude);
+    const centerIsIncident = hasActiveIncident(centerFarm);
+
+    ordered.forEach((f, idx) => {
+      if (idx === 0 && centerIsIncident) {
+        posById.set(f.farm_id, [baseLat, baseLng]);
+        return;
+      }
+      const ringCount = centerIsIncident ? ordered.length - 1 : ordered.length;
+      const ringIdx = centerIsIncident ? idx - 1 : idx;
+      const angle = (2 * Math.PI * ringIdx) / Math.max(1, ringCount);
+      const radiusDeg = 0.00032; // ~35 meters at 14 deg N
+      posById.set(f.farm_id, [
+        baseLat + radiusDeg * Math.sin(angle),
+        baseLng + radiusDeg * Math.cos(angle),
+      ]);
+    });
+  }
+
+  return { orderedFarms: sorted, posById };
+}
+
 import MapLockControl from './MapLockControl';
 
 // Center of San Pablo City
@@ -66,15 +130,16 @@ const MAP_CENTER = [14.0722, 121.3253];
 /**
  * Smoothly flies to a selected farm and opens its Leaflet popup when clicked from the sidebar.
  */
-function MapFocusHandler({ focusTarget, markerRefs }) {
+function MapFocusHandler({ focusTarget, markerRefs, posById }) {
   const map = useMap();
 
   useEffect(() => {
     const farm = focusTarget?.farm;
     if (!farm?.latitude || !farm?.longitude) return;
 
+    const targetPos = posById?.get(farm.farm_id) ?? [farm.latitude, farm.longitude];
     const targetZoom = Math.max(map.getZoom(), 14);
-    map.flyTo([farm.latitude, farm.longitude], targetZoom, { duration: 0.7 });
+    map.flyTo(targetPos, targetZoom, { duration: 0.7 });
 
     const marker = markerRefs.current[farm.farm_id];
     if (!marker) return undefined;
@@ -83,7 +148,7 @@ function MapFocusHandler({ focusTarget, markerRefs }) {
       marker.openPopup();
     }, 250);
     return () => clearTimeout(timer);
-  }, [focusTarget, map, markerRefs]);
+  }, [focusTarget, map, markerRefs, posById]);
 
   return null;
 }
@@ -178,6 +243,7 @@ export default function MapWidget({
   const markerRefs = useRef({});
   const validFarms = farms.filter(f => f.latitude && f.longitude);
   const infectedFarms = validFarms.filter(hasActiveIncident);
+  const { orderedFarms, posById } = buildDisplayPositions(validFarms);
 
   return (
     <MapContainer
@@ -196,7 +262,7 @@ export default function MapWidget({
       <MapLockControl />
 
       {/* Sidebar click-to-pan handler */}
-      <MapFocusHandler focusTarget={focusTarget} markerRefs={markerRefs} />
+      <MapFocusHandler focusTarget={focusTarget} markerRefs={markerRefs} posById={posById} />
 
       {/* ── Buffer Zones (Underneath Markers) ── */}
       {validFarms.map(farm => {
@@ -230,16 +296,18 @@ export default function MapWidget({
         );
       })}
 
-      {validFarms.map(farm => {
+      {orderedFarms.map(farm => {
         const hasIncident = hasActiveIncident(farm);
         const showExposure = !hasIncident && farm.farm_status !== 'Temporarily Closed' && infectedFarms.length > 0;
         const exposure = showExposure ? getFarmExposure(farm, infectedFarms) : null;
+        const position = posById.get(farm.farm_id) ?? [farm.latitude, farm.longitude];
 
         return (
           <Marker
             key={farm.farm_id}
-            position={[farm.latitude, farm.longitude]}
+            position={position}
             icon={resolveIcon(farm)}
+            zIndexOffset={resolveZIndex(farm)}
             eventHandlers={{
               click: (e) => e.target.closeTooltip(),
             }}

@@ -23,9 +23,14 @@ import {
   normalizePhNumber,
   getSmsGatewayConfig,
   saveSmsGatewayConfig,
+  buildContactDirectory,
+  resolveRecipientContact,
+  getSmsDispatchHistory,
+  logSmsDispatch,
+  formatRelativeSmsTime,
 } from '../../services/sms';
 import { getFarms, getBarangays } from '../../services/farms';
-import { writeAuditLog } from '../../services/admin';
+import { useRealtime } from '../../hooks/useRealtime';
 import { useAuth } from '../../context/AuthContext';
 import styles from './SmsGateway.module.css';
 
@@ -57,22 +62,9 @@ export default function SmsGateway() {
   const [sending, setSending] = useState(false);
   const [sendError, setSendError] = useState('');
   const [registeredContacts, setRegisteredContacts] = useState([]);
-  const [dispatchLog, setDispatchLog] = useState(() => {
-    try {
-      const saved = localStorage.getItem('farmalert_sms_dispatch_log');
-      return saved ? JSON.parse(saved) : [];
-    } catch {
-      return [];
-    }
-  });
-
-  useEffect(() => {
-    try {
-      localStorage.setItem('farmalert_sms_dispatch_log', JSON.stringify(dispatchLog.slice(0, 25)));
-    } catch {
-      // ignore storage quota errors
-    }
-  }, [dispatchLog]);
+  const [dispatchLog, setDispatchLog] = useState([]);
+  const [loadingHistory, setLoadingHistory] = useState(true);
+  const [logFilter, setLogFilter] = useState('all'); // 'all' | 'registered' | 'unregistered'
 
   // Admin-only SMS Gateway configuration state (stored in Supabase sms_gateway_config)
   const [cfgProvider, setCfgProvider] = useState('textbee');
@@ -111,14 +103,23 @@ export default function SmsGateway() {
     setLoadingAccount(false);
   }, []);
 
+  const loadHistory = useCallback(async () => {
+    const { data } = await getSmsDispatchHistory(100);
+    setDispatchLog(data ?? []);
+    setLoadingHistory(false);
+  }, []);
+
+  useRealtime('audit_logs', () => loadHistory());
+
   useEffect(() => {
     let active = true;
     async function init() {
-      const [accRes, cfgRes, farmsRes, brgyRes] = await Promise.all([
+      const [accRes, cfgRes, farmsRes, brgyRes, histRes] = await Promise.all([
         getSmsAccountStatus(),
         getSmsGatewayConfig(),
         getFarms(),
         getBarangays(),
+        getSmsDispatchHistory(100),
       ]);
       if (!active) return;
       if (accRes.error) {
@@ -137,28 +138,9 @@ export default function SmsGateway() {
         setCfgKeyLast4(cfgRes.data.key_last4 || '');
       }
 
-      const list = [];
-      for (const f of farmsRes.data ?? []) {
-        const phone = normalizePhNumber(f.contact_number || '');
-        if (!phone) continue;
-        list.push({
-          key: `farm-${f.farm_id}`,
-          kind: 'farm',
-          phone,
-          label: `${f.farm_name} (Brgy. ${f.barangay_name || 'San Pablo'})`,
-        });
-      }
-      for (const b of brgyRes.data ?? []) {
-        const phone = normalizePhNumber(b.contact_number || '');
-        if (!phone) continue;
-        list.push({
-          key: `brgy-${b.barangay_id}`,
-          kind: 'barangay',
-          phone,
-          label: `${b.contact_person || 'Barangay Focal'} - Brgy. ${b.barangay_name}`,
-        });
-      }
-      setRegisteredContacts(list);
+      setRegisteredContacts(buildContactDirectory(farmsRes.data ?? [], brgyRes.data ?? []));
+      setDispatchLog(histRes.data ?? []);
+      setLoadingHistory(false);
       setLoadingAccount(false);
     }
     init();
@@ -169,19 +151,38 @@ export default function SmsGateway() {
   const phoneValid = useMemo(() => isValidPhNumber(phoneInput), [phoneInput]);
   const normalizedPhone = useMemo(() => normalizePhNumber(phoneInput), [phoneInput]);
 
-  const matchedContact = useMemo(() => {
-    if (!normalizedPhone) return null;
-    const matches = registeredContacts.filter((c) => c.phone === normalizedPhone);
-    if (matches.length === 0) return null;
-    const farmMatches = matches.filter((m) => m.kind === 'farm');
-    if (farmMatches.length > 0) {
-      return {
-        kind: 'farm',
-        label: farmMatches.map((m) => m.label).join(', '),
-      };
+  const matchedContact = useMemo(
+    () => resolveRecipientContact(normalizedPhone, registeredContacts),
+    [normalizedPhone, registeredContacts]
+  );
+
+  // Latest successful/queued SMS sent per phone number across all Admins
+  const latestSentByPhone = useMemo(() => {
+    const map = new Map();
+    for (const entry of dispatchLog) {
+      if (!entry.number || entry.statusType === 'error') continue;
+      if (!map.has(entry.number)) map.set(entry.number, entry);
     }
-    return matches[0];
-  }, [normalizedPhone, registeredContacts]);
+    return map;
+  }, [dispatchLog]);
+
+  const lastSentForPhone = normalizedPhone ? latestSentByPhone.get(normalizedPhone) ?? null : null;
+
+  const filteredLogs = useMemo(() => {
+    if (logFilter === 'registered') {
+      return dispatchLog.filter((e) => e.classification !== 'Unregistered');
+    }
+    if (logFilter === 'unregistered') {
+      return dispatchLog.filter((e) => e.classification === 'Unregistered');
+    }
+    return dispatchLog;
+  }, [dispatchLog, logFilter]);
+
+  const logCounts = useMemo(() => ({
+    all: dispatchLog.length,
+    registered: dispatchLog.filter((e) => e.classification !== 'Unregistered').length,
+    unregistered: dispatchLog.filter((e) => e.classification === 'Unregistered').length,
+  }), [dispatchLog]);
 
   function handlePhoneChange(nextVal) {
     setPhoneInput(nextVal);
@@ -213,50 +214,74 @@ export default function SmsGateway() {
       message: metrics.text,
     });
 
-    const timestamp = new Date().toLocaleTimeString('en-PH', {
+    const classification = matchedContact?.classification || 'Unregistered';
+    const contactLabel = matchedContact?.label || '';
+    const senderName = profile?.full_name || 'City Veterinarian (Admin)';
+    const timestamp = new Date().toLocaleString('en-PH', {
+      month: 'short',
+      day: 'numeric',
       hour: '2-digit',
       minute: '2-digit',
-      second: '2-digit',
     });
 
     if (error) {
       setSendError(error);
-      setDispatchLog(prev => [
-        {
-          id: Date.now(),
-          timestamp,
-          number: normalized,
-          text: metrics.text,
-          status: 'Failed',
-          detail: error,
-          type: 'error',
-        },
-        ...prev,
-      ]);
+      const entry = {
+        id: Date.now(),
+        createdAt: new Date().toISOString(),
+        timestamp,
+        sentBy: senderName,
+        number: normalized,
+        classification,
+        contactLabel,
+        text: metrics.text,
+        status: 'Failed',
+        statusType: 'error',
+        detail: error,
+      };
+      setDispatchLog(prev => [entry, ...prev]);
+      await logSmsDispatch({
+        userId: profile?.user_id,
+        number: normalized,
+        classification,
+        contactLabel,
+        status: 'Failed',
+        statusType: 'error',
+        detail: error,
+        messageText: metrics.text,
+        source: 'sms_gateway',
+      });
     } else {
       const isLiveDelivered = data?.delivered && !data?.simulated;
-      setDispatchLog(prev => [
-        {
-          id: Date.now(),
-          timestamp,
-          number: normalized,
-          text: metrics.text,
-          status: isLiveDelivered ? 'Sent via Telco' : data?.gatewayStatus || 'Pending Gateway Approval',
-          detail: data?.gatewayMessage || 'Message processed through /api/send-sms.',
-          type: isLiveDelivered ? 'success' : 'warn',
-        },
-        ...prev,
-      ]);
+      const statusText = isLiveDelivered ? 'Sent via Telco' : data?.gatewayStatus || 'Pending Gateway Approval';
+      const statusType = isLiveDelivered ? 'success' : 'warn';
+      const detailText = data?.gatewayMessage || 'Message processed through /api/send-sms.';
 
-      const recipientTag = matchedContact
-        ? `${matchedContact.kind === 'farm' ? 'Registered Farm' : 'Barangay Focal'}: ${matchedContact.label}`
-        : 'Unregistered Manual Outreach';
+      const entry = {
+        id: Date.now(),
+        createdAt: new Date().toISOString(),
+        timestamp,
+        sentBy: senderName,
+        number: normalized,
+        classification,
+        contactLabel,
+        text: metrics.text,
+        status: statusText,
+        statusType,
+        detail: detailText,
+      };
+      setDispatchLog(prev => [entry, ...prev]);
 
-      await writeAuditLog({
+      await logSmsDispatch({
         userId: profile?.user_id,
-        action: `Executed SMS Dispatch to ${normalized} [${recipientTag}] (${isLiveDelivered ? 'Delivered' : 'Pending Approval'})`,
-        targetTable: 'outbreak_alerts',
-        targetId: 'sms_diagnostic',
+        number: normalized,
+        classification,
+        contactLabel,
+        status: statusText,
+        statusType,
+        detail: detailText,
+        messageText: metrics.text,
+        source: 'sms_gateway',
       });
 
       if (isLiveDelivered) {
@@ -401,11 +426,17 @@ export default function SmsGateway() {
                     disabled={sending}
                   >
                     <option value="">-- Enter number manually or pick a registered contact --</option>
-                    {registeredContacts.map((c) => (
-                      <option key={c.key} value={c.phone}>
-                        [{c.kind === 'farm' ? 'Farm' : 'Barangay Focal'}] {c.label} - {c.phone}
-                      </option>
-                    ))}
+                    {registeredContacts.map((c) => {
+                      const prev = latestSentByPhone.get(c.phone);
+                      const sentTag = prev
+                        ? `Sent ${formatRelativeSmsTime(prev.createdAt)}`
+                        : 'Not Yet Sent';
+                      return (
+                        <option key={c.key} value={c.phone}>
+                          [{c.classification} | {sentTag}] {c.label} - {c.phone}
+                        </option>
+                      );
+                    })}
                   </select>
                 </div>
               )}
@@ -456,6 +487,25 @@ export default function SmsGateway() {
                       />
                       <span>Confirm manual outreach to unregistered number ({normalizedPhone})</span>
                     </label>
+                  </div>
+                )}
+
+                {phoneValid && !lastSentForPhone && (
+                  <div className={styles.sentStatusNone}>
+                    <Info size={14} style={{ flexShrink: 0 }} />
+                    <span>Dispatch History: Not Yet Sent (no prior SMS recorded for {normalizedPhone})</span>
+                  </div>
+                )}
+
+                {phoneValid && lastSentForPhone && (
+                  <div className={styles.sentStatusPrev}>
+                    <div>
+                      <strong>Already Sent ({formatRelativeSmsTime(lastSentForPhone.createdAt)}):</strong>{' '}
+                      Dispatched by <strong>{lastSentForPhone.sentBy}</strong> ({lastSentForPhone.status}).
+                    </div>
+                    <span className={styles.sentStatusNote}>
+                      No lock applied. You can still send for a new outbreak or follow-up advisory.
+                    </span>
                   </div>
                 )}
               </div>
@@ -534,38 +584,73 @@ export default function SmsGateway() {
         {/* Dispatch Log & Safeguards */}
         <div className={styles.rightCol}>
           <Card>
-            <Card.Header title="Gateway Response & Dispatch Log" />
+            <Card.Header title="Shared SMS History & Dispatch Log" />
             <Card.Body>
-              {dispatchLog.length === 0 ? (
+              <div className={styles.logFilterBar} role="tablist" aria-label="Filter SMS history">
+                {[
+                  { key: 'all',          label: `All (${logCounts.all})` },
+                  { key: 'registered',   label: `Registered (${logCounts.registered})` },
+                  { key: 'unregistered', label: `Unregistered (${logCounts.unregistered})` },
+                ].map((tab) => (
+                  <button
+                    key={tab.key}
+                    type="button"
+                    role="tab"
+                    aria-selected={logFilter === tab.key}
+                    className={`${styles.logFilterBtn} ${logFilter === tab.key ? styles.logFilterBtnActive : ''}`}
+                    onClick={() => setLogFilter(tab.key)}
+                  >
+                    {tab.label}
+                  </button>
+                ))}
+              </div>
+
+              {loadingHistory ? (
+                <p className={styles.emptyLog}>Loading shared SMS dispatch history...</p>
+              ) : filteredLogs.length === 0 ? (
                 <p className={styles.emptyLog}>
-                  No test messages dispatched in this session. Use the test bench to verify SMS gateway connectivity.
+                  No SMS dispatches found in this view. All Admins share real-time sent history here to prevent duplicate alerts.
                 </p>
               ) : (
                 <ul className={styles.logList}>
-                  {dispatchLog.map((entry) => (
-                    <li key={entry.id} className={styles.logItem}>
-                      <div className={styles.logTop}>
-                        <strong>{entry.number}</strong>
-                        <span
-                          className={`${styles.logBadge} ${
-                            entry.type === 'success'
-                              ? styles.badgeSuccess
-                              : entry.type === 'warn'
-                              ? styles.badgeWarn
-                              : styles.badgeError
-                          }`}
-                        >
-                          {entry.type === 'success' && <CheckCircle2 size={12} />}
-                          {entry.status}
-                        </span>
-                      </div>
-                      <p className={styles.logText}>{entry.text}</p>
-                      <div className={styles.logFoot}>
-                        <span>{entry.timestamp}</span>
-                        <span>{entry.detail}</span>
-                      </div>
-                    </li>
-                  ))}
+                  {filteredLogs.map((entry) => {
+                    const clsClass =
+                      entry.classification === 'Registered Farm'
+                        ? styles.clsPillFarm
+                        : entry.classification === 'Barangay Focal'
+                        ? styles.clsPillBrgy
+                        : styles.clsPillUnreg;
+                    return (
+                      <li key={entry.id} className={styles.logItem}>
+                        <div className={styles.logTop}>
+                          <div className={styles.logLeftMeta}>
+                            <strong>{entry.number}</strong>
+                            <span className={clsClass}>{entry.classification}</span>
+                            {entry.contactLabel && (
+                              <span className={styles.logContactName}>{entry.contactLabel}</span>
+                            )}
+                          </div>
+                          <span
+                            className={`${styles.logBadge} ${
+                              entry.statusType === 'success'
+                                ? styles.badgeSuccess
+                                : entry.statusType === 'warn'
+                                ? styles.badgeWarn
+                                : styles.badgeError
+                            }`}
+                          >
+                            {entry.statusType === 'success' && <CheckCircle2 size={12} />}
+                            {entry.status}
+                          </span>
+                        </div>
+                        <p className={styles.logText}>{entry.text}</p>
+                        <div className={styles.logFoot}>
+                          <span>Sent by {entry.sentBy}</span>
+                          <span>{entry.timestamp}</span>
+                        </div>
+                      </li>
+                    );
+                  })}
                 </ul>
               )}
             </Card.Body>
