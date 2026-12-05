@@ -190,32 +190,40 @@ export default function Analytics() {
   // ── Load reference data once ─────────────────────────────────────────────
   useEffect(() => {
     getBarangays().then(({ data }) => { if (data) setBarangays(data); });
-    getActiveOutbreaks().then(({ count }) => setActiveOutbreaks(count));
-    Promise.all([getReportStatusBreakdown(), getComplianceBreakdown()]).then(([rRes, cRes]) => {
-      if (rRes.data) setReportStatus(rRes.data);
-      if (cRes.data) setComplianceData(cRes.data);
-      setLoadingExtra(false);
-    });
   }, []);
 
-  // ── Re-fetch monthly trends when timeRange or livestockType changes ──────
+  useEffect(() => {
+    setLoadingExtra(true);
+    setActiveOutbreaks(null);
+    getActiveOutbreaks(barangayFilter).then(({ count }) => setActiveOutbreaks(count));
+    Promise.all([
+      getReportStatusBreakdown(barangayFilter),
+      getComplianceBreakdown(barangayFilter),
+    ]).then(([rRes, cRes]) => {
+      setReportStatus(rRes.data ?? []);
+      setComplianceData(cRes.data ?? []);
+      setLoadingExtra(false);
+    });
+  }, [barangayFilter]);
+
+  // ── Re-fetch monthly trends when filters change ───────────────────────────
   useEffect(() => {
     setLoadingMonthly(true);
-    getMonthlyTrends(timeRange, livestockType).then(({ data }) => {
+    getMonthlyTrends(timeRange, livestockType, barangayFilter).then(({ data }) => {
       setMonthlyData(data ?? []);
       setLoadingMonthly(false);
       setLastUpdated(new Date());
     });
-  }, [timeRange, livestockType]);
+  }, [timeRange, livestockType, barangayFilter]);
 
   // ── Re-fetch disease breakdown when filters change ───────────────────────
   useEffect(() => {
     setLoadingDisease(true);
-    getDiseaseBreakdown({ timeRange, livestockType }).then(({ data }) => {
+    getDiseaseBreakdown({ timeRange, livestockType, barangayId: barangayFilter }).then(({ data }) => {
       setDiseaseData(data ?? []);
       setLoadingDisease(false);
     });
-  }, [timeRange, livestockType]);
+  }, [timeRange, livestockType, barangayFilter]);
 
   // ── Re-fetch barangay hotspots when filters change ────────────────────────
   useEffect(() => {
@@ -229,11 +237,11 @@ export default function Analytics() {
   // ── Re-fetch severity when filters change ──────────────────────────────────
   useEffect(() => {
     setLoadingSeverity(true);
-    getSeverityBreakdown(timeRange, livestockType).then(({ data }) => {
+    getSeverityBreakdown(timeRange, livestockType, barangayFilter).then(({ data }) => {
       setSeverityData(data ?? []);
       setLoadingSeverity(false);
     });
-  }, [timeRange, livestockType]);
+  }, [timeRange, livestockType, barangayFilter]);
 
   // ── Derived values ────────────────────────────────────────────────────────
 

@@ -78,12 +78,17 @@ export async function getDashboardSummary() {
 /**
  * Fetch the current count of active outbreak alerts.
  * Used by the Analytics page stat card.
+ * @param {string} [barangayId] - Optional barangay UUID filter or 'all'
  */
-export async function getActiveOutbreaks() {
-  const { count, error } = await supabase
+export async function getActiveOutbreaks(barangayId = 'all') {
+  let query = supabase
     .from('outbreak_alerts')
     .select('*', { count: 'exact', head: true })
     .neq('status', 'Resolved');
+  if (barangayId && barangayId !== 'all') {
+    query = query.eq('barangay_id', barangayId);
+  }
+  const { count, error } = await query;
   return { count: count || 0, error };
 }
 
@@ -130,21 +135,26 @@ function getFromDate(timeRange) {
  * Analytics: Monthly Case Trends
  * @param {string} timeRange - '30d' | '6m' | 'ytd' | 'all'
  * @param {string} livestockType - 'Swine' | 'Poultry' | 'Both' | 'all'
+ * @param {string} barangayId - barangay UUID or 'all'
  */
-export async function getMonthlyTrends(timeRange = 'ytd', livestockType = 'all') {
+export async function getMonthlyTrends(timeRange = 'ytd', livestockType = 'all', barangayId = 'all') {
   const fromDate = getFromDate(timeRange);
+  const hasBrgy = Boolean(barangayId && barangayId !== 'all');
 
   let query = supabase
     .from('disease_reports')
     .select(`
       date_reported, animals_affected, mortalities,
-      diseases!inner ( livestock_types!inner ( type_name ) )
+      diseases!inner ( livestock_types!inner ( type_name ) )${hasBrgy ? ', farms!inner ( barangay_id )' : ''}
     `)
     .order('date_reported', { ascending: true });
 
   if (fromDate) query = query.gte('date_reported', fromDate);
   if (livestockType !== 'all') {
     query = query.eq('diseases.livestock_types.type_name', livestockType);
+  }
+  if (hasBrgy) {
+    query = query.eq('farms.barangay_id', barangayId);
   }
 
   const { data, error } = await query;
@@ -181,10 +191,12 @@ export async function getMonthlyTrends(timeRange = 'ytd', livestockType = 'all')
  * @param {object} filters
  * @param {string} [filters.livestockType] - 'Swine' | 'Poultry' | 'Both' | 'all'
  * @param {string} [filters.timeRange]    - '30d' | '6m' | 'ytd' | 'all'
+ * @param {string} [filters.barangayId]   - barangay UUID or 'all'
  */
 export async function getDiseaseBreakdown(filters = {}) {
-  const { livestockType = 'all', timeRange = 'all' } = filters;
+  const { livestockType = 'all', timeRange = 'all', barangayId = 'all' } = filters;
   const fromDate = getFromDate(timeRange);
+  const hasBrgy = Boolean(barangayId && barangayId !== 'all');
 
   // Fetch from base table with filters, aggregate client-side
   let query = supabase
@@ -193,12 +205,15 @@ export async function getDiseaseBreakdown(filters = {}) {
       disease_id,
       animals_affected,
       mortalities,
-      diseases!inner ( disease_name, livestock_types!inner ( type_name ) )
+      diseases!inner ( disease_name, livestock_types!inner ( type_name ) )${hasBrgy ? ', farms!inner ( barangay_id )' : ''}
     `);
 
   if (fromDate) query = query.gte('date_reported', fromDate);
   if (livestockType !== 'all') {
     query = query.eq('diseases.livestock_types.type_name', livestockType);
+  }
+  if (hasBrgy) {
+    query = query.eq('farms.barangay_id', barangayId);
   }
 
   const { data, error } = await query;
@@ -342,29 +357,34 @@ export function getHotspotSummary(barangays = []) {
  * Analytics: Severity breakdown.
  * @param {string} timeRange - '30d' | '6m' | 'ytd' | 'all'
  * @param {string} livestockType - 'Swine' | 'Poultry' | 'Both' | 'all'
+ * @param {string} barangayId - barangay UUID or 'all'
  */
-export async function getSeverityBreakdown(timeRange = 'all', livestockType = 'all') {
+export async function getSeverityBreakdown(timeRange = 'all', livestockType = 'all', barangayId = 'all') {
   const fromDate = getFromDate(timeRange);
+  const hasBrgy = Boolean(barangayId && barangayId !== 'all');
 
   // If no filters at all, use the view directly
-  if (!fromDate && livestockType === 'all') {
+  if (!fromDate && livestockType === 'all' && !hasBrgy) {
     const { data, error } = await supabase
       .from('v_analytics_by_severity')
       .select('*');
     return { data, error };
   }
 
-  // Otherwise query base tables to support livestock filter
+  // Otherwise query base tables to support filters
   let query = supabase
     .from('disease_reports')
     .select(`
       severity, animals_affected, mortalities,
-      diseases!inner ( livestock_types!inner ( type_name ) )
+      diseases!inner ( livestock_types!inner ( type_name ) )${hasBrgy ? ', farms!inner ( barangay_id )' : ''}
     `);
 
   if (fromDate) query = query.gte('date_reported', fromDate);
   if (livestockType !== 'all') {
     query = query.eq('diseases.livestock_types.type_name', livestockType);
+  }
+  if (hasBrgy) {
+    query = query.eq('farms.barangay_id', barangayId);
   }
 
   const { data, error } = await query;
@@ -392,13 +412,13 @@ export async function getSeverityBreakdown(timeRange = 'all', livestockType = 'a
 // Convenience: load all 4 datasets at once (used on initial page mount)
 // ---------------------------------------------------------------------------
 export async function getAllAnalytics(options = {}) {
-  const { timeRange = 'ytd', livestockType = 'all' } = options;
+  const { timeRange = 'ytd', livestockType = 'all', barangayId = 'all' } = options;
 
   const [monthly, disease, barangay, severity] = await Promise.all([
-    getMonthlyTrends(timeRange, livestockType),
-    getDiseaseBreakdown({ livestockType, timeRange }),
+    getMonthlyTrends(timeRange, livestockType, barangayId),
+    getDiseaseBreakdown({ livestockType, timeRange, barangayId }),
     getBarangayHotspots({ timeRange, livestockType }),
-    getSeverityBreakdown(timeRange, livestockType),
+    getSeverityBreakdown(timeRange, livestockType, barangayId),
   ]);
 
   return { monthly, disease, barangay, severity };
@@ -445,11 +465,17 @@ export async function getFarmStatusBreakdown() {
 
 /**
  * Analytics: Disease report status distribution (Active / Under Monitoring / Resolved).
+ * @param {string} [barangayId] - Optional barangay UUID or 'all'
  */
-export async function getReportStatusBreakdown() {
-  const { data, error } = await supabase
+export async function getReportStatusBreakdown(barangayId = 'all') {
+  const hasBrgy = Boolean(barangayId && barangayId !== 'all');
+  let query = supabase
     .from('disease_reports')
-    .select('status');
+    .select(hasBrgy ? 'status, farms!inner ( barangay_id )' : 'status');
+  if (hasBrgy) {
+    query = query.eq('farms.barangay_id', barangayId);
+  }
+  const { data, error } = await query;
   if (error) return { data: null, error };
 
   const map = {};
@@ -462,13 +488,19 @@ export async function getReportStatusBreakdown() {
 
 /**
  * Analytics: Pest control compliance distribution (Compliant / Non-Compliant).
+ * @param {string} [barangayId] - Optional barangay UUID or 'all'
  */
-export async function getComplianceBreakdown() {
-  const { data, error } = await supabase
+export async function getComplianceBreakdown(barangayId = 'all') {
+  const hasBrgy = Boolean(barangayId && barangayId !== 'all');
+  let query = supabase
     .from('pest_compliance_logs')
-    .select('farm_id, compliance_status')
+    .select(hasBrgy ? 'farm_id, compliance_status, farms!inner ( barangay_id )' : 'farm_id, compliance_status')
     .order('evaluation_date', { ascending: false })
     .order('created_at', { ascending: false });
+  if (hasBrgy) {
+    query = query.eq('farms.barangay_id', barangayId);
+  }
+  const { data, error } = await query;
   if (error) return { data: null, error };
 
   const seenFarms = new Set();

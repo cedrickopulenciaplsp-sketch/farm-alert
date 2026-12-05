@@ -302,31 +302,39 @@ export default function Dashboard() {
   // Load Analytics Reference Data
   useEffect(() => {
     getBarangays().then(({ data }) => { if (data) setBarangays(data); });
-    getActiveOutbreaks().then(({ count }) => setActiveOutbreaksAnalytics(count));
-    Promise.all([getReportStatusBreakdown(), getComplianceBreakdown()]).then(([rRes, cRes]) => {
-      if (rRes.data) setReportStatus(rRes.data);
-      if (cRes.data) setComplianceData(cRes.data);
+  }, []);
+
+  useEffect(() => {
+    setLoadingExtra(true);
+    setActiveOutbreaksAnalytics(null);
+    getActiveOutbreaks(barangayFilter).then(({ count }) => setActiveOutbreaksAnalytics(count));
+    Promise.all([
+      getReportStatusBreakdown(barangayFilter),
+      getComplianceBreakdown(barangayFilter),
+    ]).then(([rRes, cRes]) => {
+      setReportStatus(rRes.data ?? []);
+      setComplianceData(cRes.data ?? []);
       setLoadingExtra(false);
     });
-  }, []);
+  }, [barangayFilter]);
 
   // Fetch Analytics data on filter changes
   useEffect(() => {
     setLoadingMonthly(true);
-    getMonthlyTrends(timeRange, livestockType).then(({ data }) => {
+    getMonthlyTrends(timeRange, livestockType, barangayFilter).then(({ data }) => {
       setMonthlyData(data ?? []);
       setLoadingMonthly(false);
       setLastUpdated(new Date());
     });
-  }, [timeRange, livestockType]);
+  }, [timeRange, livestockType, barangayFilter]);
 
   useEffect(() => {
     setLoadingDisease(true);
-    getDiseaseBreakdown({ timeRange, livestockType }).then(({ data }) => {
+    getDiseaseBreakdown({ timeRange, livestockType, barangayId: barangayFilter }).then(({ data }) => {
       setDiseaseDataAnalytics(data ?? []);
       setLoadingDisease(false);
     });
-  }, [timeRange, livestockType]);
+  }, [timeRange, livestockType, barangayFilter]);
 
   useEffect(() => {
     setLoadingBarangay(true);
@@ -338,11 +346,11 @@ export default function Dashboard() {
 
   useEffect(() => {
     setLoadingSeverity(true);
-    getSeverityBreakdown(timeRange, livestockType).then(({ data }) => {
+    getSeverityBreakdown(timeRange, livestockType, barangayFilter).then(({ data }) => {
       setSeverityData(data ?? []);
       setLoadingSeverity(false);
     });
-  }, [timeRange, livestockType]);
+  }, [timeRange, livestockType, barangayFilter]);
 
   // Derived Analytics Values
   const filteredBarangays = useMemo(() => {
