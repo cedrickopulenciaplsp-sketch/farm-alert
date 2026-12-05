@@ -33,6 +33,7 @@ const SPECIES_TABS = [
 ];
 
 const EXTRA_CARD_COLORS = ['#0d9488', '#7c3aed', '#db2777', '#0284c7', '#4f46e5'];
+const MAX_COMPACT_DISEASE_CARDS = 5;
 
 function getSpeciesBucket(diseaseName, livestockTypeName) {
   const name = (diseaseName || '').toLowerCase();
@@ -232,10 +233,11 @@ export default function DiseaseReports() {
   const [isExporting,  setIsExporting]  = useState(false);
 
   // Filter state
-  const [search,       setSearch]       = useState('');
-  const [status,       setStatus]       = useState('');
-  const [speciesTab,   setSpeciesTab]   = useState('all');
-  const [counterScope, setCounterScope] = useState('all'); // 'all' | 'active'
+  const [search,              setSearch]              = useState('');
+  const [status,              setStatus]              = useState('');
+  const [speciesTab,          setSpeciesTab]          = useState('all');
+  const [counterScope,        setCounterScope]        = useState('all'); // 'all' | 'active'
+  const [showAllDiseaseCards, setShowAllDiseaseCards] = useState(false);
 
   // New-report modal
   const [showModal, setShowModal] = useState(false);
@@ -389,6 +391,17 @@ export default function DiseaseReports() {
     return { diseaseCards: cards, totalStats: totals };
   }, [diseases, counterPool, speciesTab]);
 
+  const reportedDiseaseCards = useMemo(
+    () => diseaseCards.filter((card) => card.reports > 0),
+    [diseaseCards]
+  );
+
+  const visibleDiseaseCards = showAllDiseaseCards
+    ? diseaseCards
+    : reportedDiseaseCards.slice(0, MAX_COMPACT_DISEASE_CARDS);
+
+  const hiddenDiseaseCount = Math.max(0, diseaseCards.length - visibleDiseaseCards.length);
+
   // ---------------------------------------------------------------------------
   // CSV Export — invokes the server-side Edge Function
   // ---------------------------------------------------------------------------
@@ -532,7 +545,7 @@ export default function DiseaseReports() {
 
       {/* ── Dynamic Disease Counter Cards ────────────────────────────────── */}
       <div className={styles.diseasePillsBar} aria-label="Disease summary counters">
-        {diseaseCards.map((card) => (
+        {visibleDiseaseCards.map((card) => (
           <div
             key={card.diseaseName}
             className={styles.diseasePill}
@@ -576,6 +589,21 @@ export default function DiseaseReports() {
           </div>
         </div>
       </div>
+
+      {(hiddenDiseaseCount > 0 || showAllDiseaseCards) && (
+        <div className={styles.cardsFooter}>
+          <button
+            type="button"
+            className={styles.cardsToggleBtn}
+            onClick={() => setShowAllDiseaseCards((prev) => !prev)}
+            aria-expanded={showAllDiseaseCards}
+          >
+            {showAllDiseaseCards
+              ? 'Show compact summary'
+              : `Show all ${diseaseCards.length} diseases (+${hiddenDiseaseCount} hidden)`}
+          </button>
+        </div>
+      )}
 
       {/* ── Filters Bar ──────────────────────────────────────────────────── */}
       <Card className={styles.filtersCard}>

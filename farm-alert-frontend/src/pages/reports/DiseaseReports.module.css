@@ -571,6 +571,29 @@
   font-variant-numeric: tabular-nums;
 }
 
+.cardsFooter {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: -0.5rem;
+}
+
+.cardsToggleBtn {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  padding: 0.3rem 0.7rem;
+  font-size: var(--text-xs);
+  font-weight: 600;
+  color: var(--color-brand);
+  cursor: pointer;
+  transition: background var(--transition-fast), border-color var(--transition-fast);
+}
+
+.cardsToggleBtn:hover {
+  background: var(--color-brand-light);
+  border-color: var(--color-brand);
+}
+
 .diseaseNameRow {
   display: flex;
   align-items: center;
