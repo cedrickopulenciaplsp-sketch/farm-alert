@@ -50,7 +50,7 @@ function getLabeledPinIcon(variant, labelText) {
   const labelColor = PIN_LABEL_COLORS[variant] || PIN_LABEL_COLORS.safe;
   const escaped = escapeHtml(safeText);
   const labelHtml = escaped
-    ? `<span style="position:absolute;left:26px;top:9px;background:transparent;border:none;color:${labelColor};font-family:var(--font-body),system-ui,sans-serif;font-size:11px;font-weight:700;line-height:1.2;max-width:136px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;pointer-events:none;text-shadow:-1px -1px 0 rgba(255,255,255,0.92),1px -1px 0 rgba(255,255,255,0.92),-1px 1px 0 rgba(255,255,255,0.92),1px 1px 0 rgba(255,255,255,0.92),0 0 4px rgba(255,255,255,0.95);">${escaped}</span>`
+    ? `<span style="position:absolute;left:25px;top:16px;background:transparent;border:none;color:${labelColor};font-family:var(--font-body),system-ui,sans-serif;font-size:11px;font-weight:700;line-height:1.2;max-width:136px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;pointer-events:none;text-shadow:-1px -1px 0 rgba(255,255,255,0.92),1px -1px 0 rgba(255,255,255,0.92),-1px 1px 0 rgba(255,255,255,0.92),1px 1px 0 rgba(255,255,255,0.92),0 0 4px rgba(255,255,255,0.95);">${escaped}</span>`
     : '';
 
   const icon = L.divIcon({
