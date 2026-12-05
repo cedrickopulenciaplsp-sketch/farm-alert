@@ -37,6 +37,21 @@ export function isValidPhNumber(raw) {
 }
 
 /**
+ * Restrict mobile input to valid PH numeric characters and length:
+ * - '+63...' capped at 13 characters (+639XXXXXXXXX)
+ * - '63...'  capped at 12 digits (639XXXXXXXXX)
+ * - '09...'  capped at 11 digits (09XXXXXXXXX)
+ */
+export function sanitizePhPhoneInput(raw) {
+  const cleaned = String(raw || '')
+    .replace(/[^\d+]/g, '')
+    .replace(/(?!^)\+/g, '');
+  if (cleaned.startsWith('+')) return cleaned.slice(0, 13);
+  if (cleaned.startsWith('63')) return cleaned.slice(0, 12);
+  return cleaned.slice(0, 11);
+}
+
+/**
  * Strip emojis and non-GSM characters so SMS encoding stays in 7-bit GSM
  * (160 characters per credit instead of dropping to 70 characters).
  */

@@ -2,7 +2,7 @@ import { useState, useMemo } from 'react';
 import { Info, WarningCircle as AlertCircle, PaperPlaneTilt } from '@phosphor-icons/react';
 import Modal from '../shared/Modal';
 import Button from '../shared/Button';
-import { isValidPhNumber, normalizePhNumber } from '../../services/sms';
+import { isValidPhNumber, normalizePhNumber, sanitizePhPhoneInput } from '../../services/sms';
 import { submitFarmChangeRequest } from '../../services/farmChangeRequests';
 import { useAuth } from '../../context/AuthContext';
 import styles from './ProfileChangeRequestModal.module.css';
@@ -168,10 +168,12 @@ export default function ProfileChangeRequestModal({
             <input
               id="req-contact-number"
               type="tel"
+              inputMode="tel"
+              maxLength={13}
               className={styles.input}
               placeholder="09171234567"
               value={contactNumber}
-              onChange={(e) => setContactNumber(e.target.value)}
+              onChange={(e) => setContactNumber(sanitizePhPhoneInput(e.target.value))}
               disabled={submitting}
             />
             <span className={styles.hint}>11-digit PH mobile format (09XXXXXXXXX).</span>

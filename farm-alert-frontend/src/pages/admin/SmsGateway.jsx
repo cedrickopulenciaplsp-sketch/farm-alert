@@ -21,6 +21,7 @@ import {
   getSmsMetrics,
   isValidPhNumber,
   normalizePhNumber,
+  sanitizePhPhoneInput,
   getSmsGatewayConfig,
   saveSmsGatewayConfig,
   buildContactDirectory,
@@ -185,7 +186,7 @@ export default function SmsGateway() {
   }), [dispatchLog]);
 
   function handlePhoneChange(nextVal) {
-    setPhoneInput(nextVal);
+    setPhoneInput(sanitizePhPhoneInput(nextVal));
     setConfirmUnregistered(false);
     setSendError('');
   }
@@ -449,6 +450,8 @@ export default function SmsGateway() {
                 <input
                   id="test-sms-number"
                   type="tel"
+                  inputMode="tel"
+                  maxLength={13}
                   className={styles.input}
                   placeholder="09171234567"
                   value={phoneInput}
