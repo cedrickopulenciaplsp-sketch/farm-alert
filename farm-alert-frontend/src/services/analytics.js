@@ -216,7 +216,10 @@ export async function getDiseaseBreakdown(filters = {}) {
     map[name].total_mortalities += r.mortalities ?? 0;
   });
 
-  const sorted = Object.values(map).sort((a, b) => b.total_reports - a.total_reports);
+  const sorted = Object.values(map).sort((a, b) =>
+    b.total_reports - a.total_reports ||
+    (a.disease_name ?? '').localeCompare(b.disease_name ?? '')
+  );
   return { data: sorted, error: null };
 }
 
@@ -235,8 +238,16 @@ export async function getBarangayHotspots(filters = {}) {
     const { data, error } = await supabase
       .from('v_analytics_by_barangay')
       .select('*')
-      .order('total_reports', { ascending: false });
-    return { data, error };
+      .order('total_reports', { ascending: false })
+      .order('barangay_name', { ascending: true });
+    if (error) return { data, error };
+    const sorted = [...(data ?? [])]
+      .filter((b) => (b.total_reports ?? 0) > 0)
+      .sort((a, b) =>
+        (b.total_reports ?? 0) - (a.total_reports ?? 0) ||
+        (a.barangay_name ?? '').localeCompare(b.barangay_name ?? '')
+      );
+    return { data: sorted, error: null };
   }
 
   // Otherwise query base tables so we can filter by livestock type
@@ -276,8 +287,55 @@ export async function getBarangayHotspots(filters = {}) {
     map[key].total_mortalities += r.mortalities ?? 0;
   });
 
-  const sorted = Object.values(map).sort((a, b) => b.total_reports - a.total_reports);
+  const sorted = Object.values(map).sort((a, b) =>
+    b.total_reports - a.total_reports ||
+    (a.barangay_name ?? '').localeCompare(b.barangay_name ?? '')
+  );
   return { data: sorted, error: null };
+}
+
+/**
+ * Derive the Hotspot Barangay summary, handling ties at the top.
+ * @param {Array} barangays
+ * @returns {{ value: string, sub: string, title?: string, isTied: boolean }}
+ */
+export function getHotspotSummary(barangays = []) {
+  const withCases = (barangays ?? []).filter((b) => (b?.total_reports ?? 0) > 0);
+  if (withCases.length === 0) {
+    return { value: '—', sub: 'No cases in period', title: undefined, isTied: false };
+  }
+
+  const maxCases = Math.max(...withCases.map((b) => b.total_reports ?? 0));
+  const topList = withCases
+    .filter((b) => (b.total_reports ?? 0) === maxCases)
+    .sort((a, b) => (a.barangay_name ?? '').localeCompare(b.barangay_name ?? ''));
+  const unit = maxCases === 1 ? 'case' : 'cases';
+  const allNames = topList.map((b) => b.barangay_name).join(', ');
+
+  if (topList.length === 1) {
+    return {
+      value: topList[0].barangay_name,
+      sub: `${maxCases} ${unit} (highest in period)`,
+      title: `${topList[0].barangay_name} (${maxCases} ${unit})`,
+      isTied: false,
+    };
+  }
+
+  if (topList.length === 2) {
+    return {
+      value: `${topList[0].barangay_name} & ${topList[1].barangay_name}`,
+      sub: `Tied at ${maxCases} ${unit} each`,
+      title: `${allNames} (${maxCases} ${unit} each)`,
+      isTied: true,
+    };
+  }
+
+  return {
+    value: `${topList[0].barangay_name} +${topList.length - 1} more`,
+    sub: `${topList.length} barangays tied at ${maxCases} ${unit}`,
+    title: `${allNames} (${maxCases} ${unit} each)`,
+    isTied: true,
+  };
 }
 
 /**

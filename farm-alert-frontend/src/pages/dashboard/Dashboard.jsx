@@ -21,7 +21,7 @@ import MiniTrendChart from '../../components/analytics/MiniTrendChart';
 import MiniDiseaseChart from '../../components/analytics/MiniDiseaseChart';
 
 import {
-  getMonthlyTrends, getDiseaseBreakdown, getBarangayHotspots, 
+  getMonthlyTrends, getDiseaseBreakdown, getBarangayHotspots, getHotspotSummary,
   getSeverityBreakdown, getReportStatusBreakdown, getActiveOutbreaks, 
   getComplianceBreakdown, getRecentLogins
 } from '../../services/analytics';
@@ -84,16 +84,16 @@ function EmptyChart({ message = 'No data available for this period.' }) {
 // ---------------------------------------------------------------------------
 // Summary Stat Card
 // ---------------------------------------------------------------------------
-function StatCard({ label, value, sub, icon: Icon, iconBg, iconColor, loading }) {
+function StatCard({ label, value, sub, title, wrapValue = false, icon: Icon, iconBg, iconColor, loading }) {
   return (
-    <div className={analyticsStyles.statCard}>
+    <div className={analyticsStyles.statCard} title={title}>
       <div className={analyticsStyles.statIconBox} style={{ color: iconColor, background: iconBg }}>
         <Icon size={22} />
       </div>
       <div className={analyticsStyles.statContent}>
         {loading
           ? <div className={analyticsStyles.skeletonBar} style={{ width: 60, height: 28, marginBottom: 6 }} />
-          : <p className={analyticsStyles.statValue}>{value ?? '—'}</p>
+          : <p className={`${analyticsStyles.statValue} ${wrapValue ? analyticsStyles.statValueWrap : ''}`}>{value ?? '—'}</p>
         }
         <p className={analyticsStyles.statLabel}>{label}</p>
         {sub && !loading && <p className={analyticsStyles.statSub}>{sub}</p>}
@@ -360,7 +360,8 @@ export default function Dashboard() {
 
   const totalCases     = monthlyData.reduce((s, d) => s + (d.total_reports ?? 0), 0);
   const totalMortalities = monthlyData.reduce((s, d) => s + (d.total_mortalities ?? 0), 0);
-  const topBarangay    = barangayData[0]?.barangay_name ?? '—';
+  const hotspotSource  = barangayFilter === 'all' ? barangayData : filteredBarangays;
+  const hotspot        = useMemo(() => getHotspotSummary(hotspotSource), [hotspotSource]);
 
   const compliantCount     = complianceData.find(d => d.status === 'Compliant')?.count ?? 0;
   const nonCompliantCount  = complianceData.find(d => d.status === 'Non-Compliant')?.count ?? 0;
@@ -615,7 +616,7 @@ export default function Dashboard() {
           <div className={`${analyticsStyles.statsRowThree} anim-pop delay-2`}>
             <StatCard label="Total Cases (Period)"      value={totalCases}       icon={FileText}      iconBg="var(--icon-green-bg)"  iconColor="var(--icon-green-text)"  loading={loadingMonthly} />
             <StatCard label="Active Outbreaks"           value={activeOutbreaksAnalytics}  icon={AlertTriangle} iconBg="var(--icon-orange-bg)" iconColor="var(--icon-orange-text)" loading={activeOutbreaksAnalytics === null} sub={activeOutbreaksAnalytics > 0 ? 'Requires immediate attention' : 'No active outbreaks'} />
-            <StatCard label="Hotspot Barangay"           value={topBarangay}      icon={MapPin}        iconBg="var(--icon-amber-bg)"  iconColor="var(--icon-amber-text)"  loading={loadingBarangay} />
+            <StatCard label="Hotspot Barangay"           value={hotspot.value}    sub={hotspot.sub} title={hotspot.title} wrapValue={hotspot.isTied} icon={MapPin}        iconBg="var(--icon-amber-bg)"  iconColor="var(--icon-amber-text)"  loading={loadingBarangay} />
           </div>
 
           <div className={`${analyticsStyles.sectionHeader} anim-fade delay-3`}>
@@ -679,12 +680,12 @@ export default function Dashboard() {
               <Card.Header title={<div className={analyticsStyles.chartTitle}><MapPin size={15} /><span>Disease Density by Barangay</span></div>} />
               <Card.Body>
                 {loadingBarangay ? <SkeletonChart height={280} /> : filteredBarangays.length === 0 ? <EmptyChart message="No cases by location yet." /> : (
-                  <div className={analyticsStyles.chartWrap}>
+                  <div className={analyticsStyles.chartWrap} style={{ height: Math.max(240, filteredBarangays.length * 28 + 48) }}>
                     <ResponsiveContainer width="100%" height="100%">
-                      <BarChart data={filteredBarangays} layout="vertical" margin={{ top: 5, right: 30, left: 60, bottom: 5 }}>
+                      <BarChart data={filteredBarangays} layout="vertical" margin={{ top: 5, right: 30, left: 10, bottom: 5 }}>
                         <CartesianGrid strokeDasharray="3 3" horizontal={false} stroke="var(--color-border)" />
                         <XAxis type="number" allowDecimals={false} tick={{ fontSize: 11, fill: tickColor }} tickLine={false} axisLine={false} />
-                        <YAxis dataKey="barangay_name" type="category" tick={{ fontSize: 11, fill: tickColor }} axisLine={false} tickLine={false} width={90} />
+                        <YAxis dataKey="barangay_name" type="category" interval={0} tick={{ fontSize: 11, fill: tickColor }} axisLine={false} tickLine={false} width={120} />
                         <RechartsTooltip
                           contentStyle={{ borderRadius: '8px', border: '1px solid var(--color-border)', boxShadow: 'var(--shadow-md)', backgroundColor: tooltipBg }}
                           itemStyle={{ color: tooltipText }}

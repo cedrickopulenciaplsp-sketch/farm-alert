@@ -4,6 +4,7 @@ import {
   getMonthlyTrends,
   getDiseaseBreakdown,
   getBarangayHotspots,
+  getHotspotSummary,
   getSeverityBreakdown,
   getReportStatusBreakdown,
   getActiveOutbreaks,
@@ -79,16 +80,16 @@ function EmptyChart({ message = 'No data available for this period.' }) {
 // ---------------------------------------------------------------------------
 // Summary Stat Card
 // ---------------------------------------------------------------------------
-function StatCard({ label, value, sub, icon: Icon, iconBg, iconColor, loading }) {
+function StatCard({ label, value, sub, title, wrapValue = false, icon: Icon, iconBg, iconColor, loading }) {
   return (
-    <div className={styles.statCard}>
+    <div className={styles.statCard} title={title}>
       <div className={styles.statIconBox} style={{ color: iconColor, background: iconBg }}>
         <Icon size={22} />
       </div>
       <div className={styles.statContent}>
         {loading
           ? <div className={styles.skeletonBar} style={{ width: 60, height: 28, marginBottom: 6 }} />
-          : <p className={styles.statValue}>{value ?? '—'}</p>
+          : <p className={`${styles.statValue} ${wrapValue ? styles.statValueWrap : ''}`}>{value ?? '—'}</p>
         }
         <p className={styles.statLabel}>{label}</p>
         {sub && !loading && <p className={styles.statSub}>{sub}</p>}
@@ -253,7 +254,8 @@ export default function Analytics() {
 
   const totalCases     = monthlyData.reduce((s, d) => s + (d.total_reports ?? 0), 0);
   const totalMortalities = monthlyData.reduce((s, d) => s + (d.total_mortalities ?? 0), 0);
-  const topBarangay    = barangayData[0]?.barangay_name ?? '—';
+  const hotspotSource  = barangayFilter === 'all' ? barangayData : filteredBarangays;
+  const hotspot        = useMemo(() => getHotspotSummary(hotspotSource), [hotspotSource]);
 
   const totalPieSeverity  = severityData.reduce((s, d) => s + (d.total_reports ?? 0), 0);
 
@@ -346,7 +348,7 @@ export default function Analytics() {
           sub={totalMortalities > 0 ? 'Deaths in selected period' : 'No deaths recorded'} />
         <StatCard label="Active Outbreaks"           value={activeOutbreaks}  icon={AlertTriangle} iconBg="var(--icon-orange-bg)" iconColor="var(--icon-orange-text)" loading={activeOutbreaks === null}
           sub={activeOutbreaks > 0 ? 'Requires immediate attention' : 'No active outbreaks'} />
-        <StatCard label="Hotspot Barangay"           value={topBarangay}      icon={MapPin}        iconBg="var(--icon-amber-bg)"  iconColor="var(--icon-amber-text)"  loading={loadingBarangay} />
+        <StatCard label="Hotspot Barangay"           value={hotspot.value}    sub={hotspot.sub} title={hotspot.title} wrapValue={hotspot.isTied} icon={MapPin}        iconBg="var(--icon-amber-bg)"  iconColor="var(--icon-amber-text)"  loading={loadingBarangay} />
       </div>
 
       {/* ════════════════════════════════════════════════════════════════════ */}
@@ -428,12 +430,12 @@ export default function Analytics() {
           <Card.Header title={<div className={styles.chartTitle}><MapPin size={15} /><span>Disease Density by Barangay</span></div>} />
           <Card.Body>
             {loadingBarangay ? <SkeletonChart height={280} /> : filteredBarangays.length === 0 ? <EmptyChart message="No cases by location yet." /> : (
-              <div className={styles.chartWrap}>
+              <div className={styles.chartWrap} style={{ height: Math.max(240, filteredBarangays.length * 32 + 48) }}>
                 <ResponsiveContainer width="100%" height="100%">
-                  <BarChart data={filteredBarangays} layout="vertical" margin={{ top: 5, right: 30, left: 60, bottom: 5 }}>
+                  <BarChart data={filteredBarangays} layout="vertical" margin={{ top: 5, right: 30, left: 10, bottom: 5 }}>
                     <CartesianGrid strokeDasharray="3 3" horizontal={false} stroke="var(--color-border)" />
                     <XAxis type="number" allowDecimals={false} tick={{ fontSize: 11, fill: tickColor }} tickLine={false} axisLine={false} />
-                    <YAxis dataKey="barangay_name" type="category" tick={{ fontSize: 11, fill: tickColor }} axisLine={false} tickLine={false} width={90} />
+                    <YAxis dataKey="barangay_name" type="category" interval={0} tick={{ fontSize: 11, fill: tickColor }} axisLine={false} tickLine={false} width={120} />
                     <RechartsTooltip
                       contentStyle={{ borderRadius: '8px', border: '1px solid var(--color-border)', boxShadow: 'var(--shadow-md)', backgroundColor: tooltipBg, color: tooltipText }}
                       formatter={(value, name) => [value, name === 'total_reports' ? 'Cases' : 'Deaths']}

@@ -176,6 +176,14 @@
   max-width: 100%;
 }
 
+.statValueWrap {
+  font-size: 1.05rem;
+  line-height: 1.25;
+  white-space: normal;
+  overflow: visible;
+  text-overflow: unset;
+}
+
 .statLabel {
   color: var(--color-text-secondary);
   font-size: var(--text-sm);
