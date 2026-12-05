@@ -55,6 +55,10 @@
   padding-bottom: 0 !important;
 }
 
+.filterBarangay {
+  min-width: 240px;
+}
+
 .filterActions {
   display: flex;
   align-items: center;

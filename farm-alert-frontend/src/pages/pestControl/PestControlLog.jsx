@@ -18,6 +18,7 @@ import Button from '../../components/shared/Button';
 import Card from '../../components/shared/Card';
 import SkeletonLoader from '../../components/shared/SkeletonLoader';
 import { Select } from '../../components/shared/FormElements';
+import BarangaySelect from '../../components/shared/BarangaySelect';
 import styles from './PestControlLog.module.css';
 
 // ---------------------------------------------------------------------------
@@ -244,19 +245,17 @@ export default function PestControlLog() {
             ))}
           </Select>
 
-          <Select
+          <BarangaySelect
             id="filter-pest-barangay"
+            name="barangay_id"
             label=""
+            allowEmpty
+            emptyLabel="All Barangays"
             value={barangayId}
+            barangays={barangays}
             onChange={(e) => setBarangayId(e.target.value)}
-            aria-label="Filter by barangay"
-            className={styles.filterSelect}
-          >
-            <option value="">All Barangays</option>
-            {barangays.map(b => (
-              <option key={b.barangay_id} value={b.barangay_id}>{b.barangay_name}</option>
-            ))}
-          </Select>
+            className={styles.filterBarangay}
+          />
 
           <div className={styles.filterActions}>
             <Filter size={15} className={styles.filterIcon ?? ''} aria-hidden="true" color="var(--color-text-muted)" />

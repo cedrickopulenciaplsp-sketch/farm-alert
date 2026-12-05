@@ -17,6 +17,7 @@ import Button from '../../components/shared/Button';
 import Card from '../../components/shared/Card';
 import LoadingSpinner from '../../components/shared/LoadingSpinner';
 import { Select } from '../../components/shared/FormElements';
+import BarangaySelect from '../../components/shared/BarangaySelect';
 import Modal from '../../components/shared/Modal';
 import ComplianceModal from '../../components/compliance/ComplianceModal';
 import styles from './ComplianceLogs.module.css';
@@ -281,19 +282,17 @@ export default function ComplianceLogs() {
             ))}
           </Select>
 
-          <Select
+          <BarangaySelect
             id="filter-compliance-barangay"
+            name="barangay_id"
             label=""
+            allowEmpty
+            emptyLabel="All Barangays"
             value={barangayId}
+            barangays={barangays}
             onChange={(e) => setBarangayId(e.target.value)}
-            aria-label="Filter by barangay"
-            className={styles.filterSelect}
-          >
-            <option value="">All Barangays</option>
-            {barangays.map(b => (
-              <option key={b.barangay_id} value={b.barangay_id}>{b.barangay_name}</option>
-            ))}
-          </Select>
+            className={styles.filterBarangay}
+          />
 
           <Select
             id="filter-compliance-status"
