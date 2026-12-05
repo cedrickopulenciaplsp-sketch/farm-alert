@@ -196,7 +196,7 @@ export default function DiseaseMap() {
               onChange={handleSearchFarmChange}
               placeholder="Locate farm or owner on map..."
               allowEmpty
-              emptyLabel="Clear selection"
+              emptyLabel="Locate farm or owner on map..."
             />
           </div>
 

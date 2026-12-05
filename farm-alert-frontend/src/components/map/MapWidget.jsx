@@ -35,15 +35,22 @@ function escapeHtml(text) {
 
 const labeledIconCache = new Map();
 
+const PIN_LABEL_COLORS = {
+  safe:   '#166534',
+  danger: '#b91c1c',
+  closed: '#475569',
+};
+
 function getLabeledPinIcon(variant, labelText) {
   const safeText = (labelText || '').trim();
   const key = `${variant}::${safeText}`;
   if (labeledIconCache.has(key)) return labeledIconCache.get(key);
 
   const iconUrl = PIN_URLS[variant] || PIN_URLS.safe;
+  const labelColor = PIN_LABEL_COLORS[variant] || PIN_LABEL_COLORS.safe;
   const escaped = escapeHtml(safeText);
   const labelHtml = escaped
-    ? `<span style="position:absolute;left:27px;top:6px;background:rgba(248,250,252,0.88);color:#64748b;border:1px solid rgba(148,163,184,0.48);font-family:var(--font-body),system-ui,sans-serif;font-size:10.5px;font-weight:600;line-height:1.2;padding:2px 7px;border-radius:999px;max-width:128px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;pointer-events:none;box-shadow:0 1px 2px rgba(15,23,42,0.08);">${escaped}</span>`
+    ? `<span style="position:absolute;left:26px;top:9px;background:transparent;border:none;color:${labelColor};font-family:var(--font-body),system-ui,sans-serif;font-size:11px;font-weight:700;line-height:1.2;max-width:136px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;pointer-events:none;text-shadow:-1px -1px 0 rgba(255,255,255,0.92),1px -1px 0 rgba(255,255,255,0.92),-1px 1px 0 rgba(255,255,255,0.92),1px 1px 0 rgba(255,255,255,0.92),0 0 4px rgba(255,255,255,0.95);">${escaped}</span>`
     : '';
 
   const icon = L.divIcon({
