@@ -52,16 +52,22 @@ export default function BarangaySelect({
     [barangays, value]
   );
 
+  function computeMenuRect(r) {
+    const menuWidth = Math.min(Math.max(r.width, 460), window.innerWidth - 16);
+    const spaceBelow = window.innerHeight - r.bottom - 12;
+    const openAbove = spaceBelow < 220 && r.top > spaceBelow;
+    return {
+      top: openAbove ? undefined : r.bottom + 4,
+      bottom: openAbove ? window.innerHeight - r.top + 4 : undefined,
+      left: Math.min(r.left, Math.max(8, window.innerWidth - menuWidth - 8)),
+      width: menuWidth,
+    };
+  }
+
   function openDropdown() {
     if (disabled) return;
     if (!open && triggerRef.current) {
-      const r = triggerRef.current.getBoundingClientRect();
-      const menuWidth = Math.max(r.width, 300);
-      setMenuRect({
-        top: r.bottom + 4,
-        left: Math.min(r.left, Math.max(8, window.innerWidth - menuWidth - 8)),
-        width: menuWidth,
-      });
+      setMenuRect(computeMenuRect(triggerRef.current.getBoundingClientRect()));
       setOpen(true);
     } else {
       setOpen(false);
@@ -74,16 +80,7 @@ export default function BarangaySelect({
 
     const updateRect = () => {
       if (!triggerRef.current) return;
-      const r = triggerRef.current.getBoundingClientRect();
-      const menuWidth = Math.max(r.width, 300);
-      const spaceBelow = window.innerHeight - r.bottom - 12;
-      const openAbove = spaceBelow < 220 && r.top > spaceBelow;
-      setMenuRect({
-        top: openAbove ? undefined : r.bottom + 4,
-        bottom: openAbove ? window.innerHeight - r.top + 4 : undefined,
-        left: Math.min(r.left, Math.max(8, window.innerWidth - menuWidth - 8)),
-        width: menuWidth,
-      });
+      setMenuRect(computeMenuRect(triggerRef.current.getBoundingClientRect()));
     };
 
     updateRect();
