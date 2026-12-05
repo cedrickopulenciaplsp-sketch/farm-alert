@@ -408,9 +408,10 @@ export default function SmsGateway() {
 
       {/* Main Content Layout */}
       <div className={styles.contentGrid}>
-        {/* Diagnostic Test Form */}
-        <Card>
-          <Card.Header title="Live SMS Diagnostic Test Bench" />
+        {/* Left Column: Diagnostic Test Form + Safeguards */}
+        <div className={styles.leftCol}>
+          <Card>
+            <Card.Header title="Live SMS Diagnostic Test Bench" />
           <Card.Body>
             <form onSubmit={handleSendTest} className={styles.form}>
               {registeredContacts.length > 0 && (
@@ -581,7 +582,34 @@ export default function SmsGateway() {
           </Card.Body>
         </Card>
 
-        {/* Dispatch Log & Safeguards */}
+          <Card>
+            <Card.Header title="Telco Safeguards & Validation Policy" />
+            <Card.Body>
+              <ul className={styles.safeguardList}>
+                <li>
+                  <ShieldCheck size={16} color="var(--color-brand)" style={{ flexShrink: 0, marginTop: 2 }} />
+                  <span>
+                    <strong>Strict PH Format Filtering:</strong> Farm profiles validate 11-digit Telco prefixes (<code>09XXXXXXXXX</code>) before queueing.
+                  </span>
+                </li>
+                <li>
+                  <ShieldCheck size={16} color="var(--color-brand)" style={{ flexShrink: 0, marginTop: 2 }} />
+                  <span>
+                    <strong>GSM-7 160-Char Budgeting:</strong> Automatic emoji stripping ensures each farm advisory consumes strictly 1 credit.
+                  </span>
+                </li>
+                <li>
+                  <ShieldCheck size={16} color="var(--color-brand)" style={{ flexShrink: 0, marginTop: 2 }} />
+                  <span>
+                    <strong>Geospatial Scoping:</strong> Only farms inside the 1km Quarantine or 7km Surveillance zones are included in emergency blasts.
+                  </span>
+                </li>
+              </ul>
+            </Card.Body>
+          </Card>
+        </div>
+
+        {/* Dispatch Log & Gateway Config */}
         <div className={styles.rightCol}>
           <Card>
             <Card.Header title="Shared SMS History & Dispatch Log" />
@@ -798,32 +826,6 @@ export default function SmsGateway() {
                   </Button>
                 </form>
               )}
-            </Card.Body>
-          </Card>
-
-          <Card>
-            <Card.Header title="Telco Safeguards & Validation Policy" />
-            <Card.Body>
-              <ul className={styles.safeguardList}>
-                <li>
-                  <ShieldCheck size={16} color="var(--color-brand)" style={{ flexShrink: 0, marginTop: 2 }} />
-                  <span>
-                    <strong>Strict PH Format Filtering:</strong> Farm profiles validate 11-digit Telco prefixes (`09XXXXXXXXX`) before queueing.
-                  </span>
-                </li>
-                <li>
-                  <ShieldCheck size={16} color="var(--color-brand)" style={{ flexShrink: 0, marginTop: 2 }} />
-                  <span>
-                    <strong>GSM-7 160-Char Budgeting:</strong> Automatic emoji stripping ensures each farm advisory consumes strictly 1 credit.
-                  </span>
-                </li>
-                <li>
-                  <ShieldCheck size={16} color="var(--color-brand)" style={{ flexShrink: 0, marginTop: 2 }} />
-                  <span>
-                    <strong>Geospatial Scoping:</strong> Only farms inside the 1km Quarantine or 7km Surveillance zones are included in emergency blasts.
-                  </span>
-                </li>
-              </ul>
             </Card.Body>
           </Card>
         </div>

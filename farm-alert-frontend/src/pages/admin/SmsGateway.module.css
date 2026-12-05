@@ -397,6 +397,7 @@
   font-weight: 500;
 }
 
+.leftCol,
 .rightCol {
   display: flex;
   flex-direction: column;
