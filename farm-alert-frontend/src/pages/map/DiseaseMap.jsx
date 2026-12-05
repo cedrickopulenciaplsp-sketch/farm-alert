@@ -20,11 +20,31 @@ import styles from './DiseaseMap.module.css';
 // ---------------------------------------------------------------------------
 // DiseaseMap — main page
 // ---------------------------------------------------------------------------
+const SPECIES_TABS = [
+  { key: 'all',     label: 'All Species' },
+  { key: 'Swine',   label: 'Swine' },
+  { key: 'Poultry', label: 'Poultry' },
+];
+
+function farmMatchesSpecies(farm, speciesKey) {
+  if (speciesKey === 'all') return true;
+  const t = (farm.livestock_type_name || '').trim();
+  return t === speciesKey || t === 'Both';
+}
+
+function outbreakMatchesSpecies(farm, speciesKey) {
+  if (speciesKey === 'all') return true;
+  const ot = (farm.outbreak_livestock_type || '').trim();
+  if (!ot || ot === 'Both') return true;
+  return ot === speciesKey;
+}
+
 export default function DiseaseMap() {
   const { userRole } = useAuth();
-  const [farms, setFarms]             = useState([]);
-  const [loading, setLoading]         = useState(true);
-  const [focusTarget, setFocusTarget] = useState(null);
+  const [farms, setFarms]               = useState([]);
+  const [loading, setLoading]           = useState(true);
+  const [speciesFilter, setSpeciesFilter] = useState('all'); // 'all' | 'Swine' | 'Poultry'
+  const [focusTarget, setFocusTarget]   = useState(null);
   const [smsModalOpen, setSmsModalOpen] = useState(false);
 
   const loadFarms = useCallback(async () => {
@@ -43,12 +63,38 @@ export default function DiseaseMap() {
     setFocusTarget(prev => ({ farm, nonce: (prev?.nonce ?? 0) + 1 }));
   }, []);
 
-  const infectedFarms = useMemo(() => farms.filter(hasActiveIncident), [farms]);
-  const closedFarms   = useMemo(() => farms.filter(f => f.farm_status === 'Temporarily Closed'), [farms]);
+  const speciesCounts = useMemo(() => ({
+    all:     farms.length,
+    Swine:   farms.filter(f => farmMatchesSpecies(f, 'Swine')).length,
+    Poultry: farms.filter(f => farmMatchesSpecies(f, 'Poultry')).length,
+  }), [farms]);
+
+  const visibleFarms = useMemo(() => {
+    const matching = farms.filter(f => farmMatchesSpecies(f, speciesFilter));
+    if (speciesFilter === 'all') return matching;
+    return matching.map((f) => {
+      if (outbreakMatchesSpecies(f, speciesFilter)) return f;
+      return {
+        ...f,
+        outbreak_status: null,
+        lab_result: null,
+        checkpoint_issued: false,
+        latest_disease: null,
+      };
+    });
+  }, [farms, speciesFilter]);
+
+  const infectedFarms = useMemo(() => visibleFarms.filter(hasActiveIncident), [visibleFarms]);
+  const closedFarms   = useMemo(() => visibleFarms.filter(f => f.farm_status === 'Temporarily Closed'), [visibleFarms]);
   const healthyFarms  = useMemo(
-    () => farms.filter(f => f.farm_status !== 'Temporarily Closed' && !hasActiveIncident(f)),
-    [farms]
+    () => visibleFarms.filter(f => f.farm_status !== 'Temporarily Closed' && !hasActiveIncident(f)),
+    [visibleFarms]
   );
+
+  function handleSpeciesChange(nextKey) {
+    setSpeciesFilter(nextKey);
+    setFocusTarget(null);
+  }
 
   const { quarantineFarms, surveillanceFarms } = useMemo(() => {
     if (infectedFarms.length === 0) {
@@ -86,7 +132,31 @@ export default function DiseaseMap() {
       <header className={styles.header}>
         <div>
           <h1 className={styles.pageTitle}>Disease Map</h1>
-          <p className={styles.pageSubtitle}>Geospatial view of all registered farms and active incidents</p>
+          <p className={styles.pageSubtitle}>
+            {speciesFilter === 'all'
+              ? 'Geospatial view of all registered farms and active incidents (hover over a pin for details)'
+              : `Showing ${speciesFilter} farms and ${speciesFilter}-relevant incidents (includes farms raising Both)`}
+          </p>
+        </div>
+
+        <div className={styles.speciesTabs} role="tablist" aria-label="Segregate map by livestock species">
+          {SPECIES_TABS.map((tab) => {
+            const active = speciesFilter === tab.key;
+            return (
+              <button
+                key={tab.key}
+                id={`map-species-${tab.key.toLowerCase()}-tab`}
+                type="button"
+                role="tab"
+                aria-selected={active}
+                className={`${styles.speciesTab} ${active ? styles.speciesTabActive : ''}`}
+                onClick={() => handleSpeciesChange(tab.key)}
+              >
+                <span>{tab.label}</span>
+                <span className={styles.speciesCount}>{speciesCounts[tab.key]}</span>
+              </button>
+            );
+          })}
         </div>
       </header>
 
@@ -94,7 +164,7 @@ export default function DiseaseMap() {
         {/* ── Map ─────────────────────────────────────────────────────────── */}
         <div className={styles.mapContainer}>
           <MapWidget
-            farms={farms}
+            farms={visibleFarms}
             zoom={13}
             focusTarget={focusTarget}
             className={styles.map}
@@ -138,7 +208,9 @@ export default function DiseaseMap() {
                 <div className={styles.safeExposureBox}>
                   <ShieldCheck size={18} color="var(--color-success)" style={{ flexShrink: 0, marginTop: 1 }} />
                   <p>
-                    No active disease buffer zones. All registered farms in San Pablo City are currently in safe status.
+                    {speciesFilter === 'all'
+                      ? 'No active disease buffer zones. All registered farms in San Pablo City are currently in safe status.'
+                      : `No active ${speciesFilter} disease buffer zones. All displayed ${speciesFilter} farms are currently in safe status.`}
                   </p>
                 </div>
               ) : (

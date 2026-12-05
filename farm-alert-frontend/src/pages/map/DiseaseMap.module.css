@@ -8,6 +8,66 @@
 
 .header {
   flex-shrink: 0;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 1rem;
+}
+
+.speciesTabs {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.25rem;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-xs);
+}
+
+.speciesTab {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.45rem 0.85rem;
+  border: none;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--color-text-secondary);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  cursor: pointer;
+  transition: background var(--transition-fast), color var(--transition-fast);
+}
+
+.speciesTab:hover {
+  color: var(--color-text-primary);
+  background: var(--color-overlay);
+}
+
+.speciesTabActive {
+  background: var(--color-brand);
+  color: #ffffff;
+}
+
+.speciesTabActive:hover {
+  background: var(--color-brand);
+  color: #ffffff;
+}
+
+.speciesCount {
+  font-size: var(--text-xs);
+  font-weight: 700;
+  padding: 0.1rem 0.4rem;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.08);
+  color: inherit;
+}
+
+.speciesTabActive .speciesCount {
+  background: rgba(255, 255, 255, 0.22);
+  color: #ffffff;
 }
 
 .pageTitle {

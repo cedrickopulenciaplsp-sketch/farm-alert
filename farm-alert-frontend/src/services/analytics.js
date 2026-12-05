@@ -13,11 +13,11 @@ export async function getMapFarms() {
     supabase.from('v_map_farms').select('*'),
     supabase
       .from('outbreak_alerts')
-      .select('outbreak_id, farm_id, barangay_id, disease_id, status, lab_result, checkpoint_issued, blood_sample_taken_date')
+      .select('outbreak_id, farm_id, barangay_id, disease_id, status, lab_result, checkpoint_issued, blood_sample_taken_date, diseases ( disease_name, livestock_types ( type_name ) )')
       .neq('status', 'Resolved'),
     supabase.from('outbreak_farm_links').select('outbreak_id, farm_id'),
     supabase.from('barangays').select('barangay_name, latitude, longitude'),
-    supabase.from('farms').select('farm_id, contact_number'),
+    supabase.from('farms').select('farm_id, contact_number, head_count'),
   ]);
 
   if (mapRes.error) return { data: null, error: mapRes.error };
@@ -27,8 +27,11 @@ export async function getMapFarms() {
   const brgyCoords = Object.fromEntries(
     (brgyRes.data ?? []).map((b) => [b.barangay_name, { lat: b.latitude, lng: b.longitude }])
   );
-  const contactByFarmId = Object.fromEntries(
-    (farmContactsRes.data ?? []).map((f) => [f.farm_id, f.contact_number ?? null])
+  const farmMetaById = Object.fromEntries(
+    (farmContactsRes.data ?? []).map((f) => [
+      f.farm_id,
+      { contact_number: f.contact_number ?? null, head_count: f.head_count ?? null },
+    ])
   );
 
   const enriched = (mapRes.data ?? []).map((farm) => {
@@ -36,14 +39,18 @@ export async function getMapFarms() {
     const linkedAlertIds = new Set(links.filter(l => l.farm_id === farm.farm_id).map(l => l.outbreak_id));
     const farmAlert = alerts.find((a) => a.farm_id === farm.farm_id || linkedAlertIds.has(a.outbreak_id));
     const fallback  = brgyCoords[farm.barangay_name];
+    const meta      = farmMetaById[farm.farm_id];
     return {
       ...farm,
-      contact_number:    contactByFarmId[farm.farm_id] ?? null,
-      latitude:          farm.latitude  ?? fallback?.lat ?? null,
-      longitude:         farm.longitude ?? fallback?.lng ?? null,
-      lab_result:        farmAlert?.lab_result ?? null,
-      checkpoint_issued: farmAlert?.checkpoint_issued ?? false,
-      outbreak_status:   farmAlert?.status ?? null,
+      contact_number:          meta?.contact_number ?? null,
+      head_count:              meta?.head_count ?? null,
+      latitude:                farm.latitude  ?? fallback?.lat ?? null,
+      longitude:               farm.longitude ?? fallback?.lng ?? null,
+      lab_result:              farmAlert?.lab_result ?? null,
+      checkpoint_issued:       farmAlert?.checkpoint_issued ?? false,
+      outbreak_status:         farmAlert?.status ?? null,
+      latest_disease:          farmAlert?.diseases?.disease_name ?? farm.latest_disease ?? null,
+      outbreak_livestock_type: farmAlert?.diseases?.livestock_types?.type_name ?? null,
     };
   });
 

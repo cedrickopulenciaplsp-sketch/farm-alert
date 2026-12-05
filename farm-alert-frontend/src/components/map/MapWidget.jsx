@@ -7,7 +7,7 @@
  * The standalone DiseaseMap page continues to own its own data fetching
  * and realtime subscriptions, then passes the result to this widget.
  */
-import { MapContainer, TileLayer, Marker, Popup, Circle, useMap } from 'react-leaflet';
+import { MapContainer, TileLayer, Marker, Popup, Tooltip, Circle, useMap } from 'react-leaflet';
 import React, { useEffect, useRef } from 'react';
 import L from 'leaflet';
 import { ShieldWarning as ShieldAlert } from '@phosphor-icons/react';
@@ -86,6 +86,77 @@ function MapFocusHandler({ focusTarget, markerRefs }) {
   }, [focusTarget, map, markerRefs]);
 
   return null;
+}
+
+function renderFarmDetailsCard(farm, hasIncident, exposure) {
+  return (
+    <div style={{ fontFamily: 'var(--font-body)', minWidth: 200, maxWidth: 265, whiteSpace: 'normal' }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 6 }}>
+        <strong style={{ fontSize: 13 }}>{farm.farm_name}</strong>
+        {hasIncident && <ShieldAlert size={13} color="var(--color-danger)" />}
+      </div>
+      <p style={{ fontSize: 12, margin: '2px 0' }}><strong>Owner:</strong> {farm.owner_name}</p>
+      <p style={{ fontSize: 12, margin: '2px 0' }}><strong>Barangay:</strong> {farm.barangay_name}</p>
+      <p style={{ fontSize: 12, margin: '2px 0' }}>
+        <strong>Livestock:</strong> {farm.livestock_type_name}
+        {farm.head_count != null ? ` (${Number(farm.head_count).toLocaleString()} heads)` : ''}
+      </p>
+      <p style={{ fontSize: 12, margin: '2px 0' }}>
+        <strong>Status:</strong>{' '}
+        {hasIncident
+          ? (farm.lab_result === 'Positive'
+              ? 'Confirmed Outbreak (1km/7km Quarantine)'
+              : farm.outbreak_status === 'Acknowledged'
+              ? 'Under Investigation (Samples Collected)'
+              : 'Suspected Incident (Awaiting Dispatch)')
+          : (farm.farm_status === 'Temporarily Closed'
+              ? 'Temporarily Closed'
+              : farm.lab_result === 'Negative'
+              ? 'Healthy (Lab Cleared)'
+              : 'Healthy / Active')}
+      </p>
+      {hasIncident && (
+        <div style={{ marginTop: 6, padding: '6px 8px', background: 'var(--color-danger-light)', borderRadius: 4 }}>
+          <p style={{ fontSize: 12, margin: '2px 0', color: 'var(--color-danger)' }}>
+            <strong>Active Incident:</strong> {farm.latest_disease || 'Suspected Incident'}
+          </p>
+          <p style={{ fontSize: 11, margin: '2px 0', color: 'var(--color-danger)' }}>
+            <strong>Lab Result:</strong> {farm.lab_result ? `${farm.lab_result} (RADDL)` : 'Pending Lab Confirmation'}
+          </p>
+          {farm.checkpoint_issued && (
+            <p style={{ fontSize: 11, margin: '2px 0', fontWeight: 700, color: 'var(--color-danger)' }}>
+              Quarantine Checkpoint Active
+            </p>
+          )}
+        </div>
+      )}
+      {exposure?.zone === 'quarantine' && (
+        <div style={{ marginTop: 6, padding: '6px 8px', background: 'hsl(4, 74%, 94%)', border: '1px solid hsl(4, 74%, 82%)', borderRadius: 4 }}>
+          <p style={{ fontSize: 11, margin: '0 0 2px', fontWeight: 700, color: 'hsl(4, 74%, 38%)' }}>
+            1 km Quarantine Zone Alert
+          </p>
+          <p style={{ fontSize: 11, margin: 0, color: 'hsl(4, 74%, 35%)', lineHeight: 1.4 }}>
+            {exposure.minDistance.toFixed(2)} km from {exposure.nearestOutbreak?.farm_name || 'Outbreak'} — Strict Animal Movement Lockdown Required.
+          </p>
+        </div>
+      )}
+      {exposure?.zone === 'surveillance' && (
+        <div style={{ marginTop: 6, padding: '6px 8px', background: 'hsl(38, 95%, 93%)', border: '1px solid hsl(38, 85%, 78%)', borderRadius: 4 }}>
+          <p style={{ fontSize: 11, margin: '0 0 2px', fontWeight: 700, color: 'hsl(32, 85%, 30%)' }}>
+            7 km Surveillance Zone
+          </p>
+          <p style={{ fontSize: 11, margin: 0, color: 'hsl(32, 80%, 28%)', lineHeight: 1.4 }}>
+            {exposure.minDistance.toFixed(2)} km from {exposure.nearestOutbreak?.farm_name || 'Outbreak'} — Elevated Biosecurity &amp; Fever Monitoring.
+          </p>
+        </div>
+      )}
+      {exposure?.zone === 'safe' && (
+        <p style={{ fontSize: 11, margin: '6px 0 0', fontWeight: 600, color: 'hsl(145, 58%, 32%)' }}>
+          Outside Buffer Zones (&gt; 7 km Safe Area)
+        </p>
+      )}
+    </div>
+  );
 }
 
 /**
@@ -169,75 +240,19 @@ export default function MapWidget({
             key={farm.farm_id}
             position={[farm.latitude, farm.longitude]}
             icon={resolveIcon(farm)}
+            eventHandlers={{
+              click: (e) => e.target.closeTooltip(),
+            }}
             ref={(el) => {
               if (el) markerRefs.current[farm.farm_id] = el;
               else delete markerRefs.current[farm.farm_id];
             }}
           >
+            <Tooltip direction="top" offset={[0, -34]} opacity={1}>
+              {renderFarmDetailsCard(farm, hasIncident, exposure)}
+            </Tooltip>
             <Popup>
-              <div style={{ fontFamily: 'var(--font-body)', minWidth: 195 }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 6 }}>
-                  <strong style={{ fontSize: 13 }}>{farm.farm_name}</strong>
-                  {hasIncident && <ShieldAlert size={13} color="var(--color-danger)" />}
-                </div>
-                <p style={{ fontSize: 12, margin: '2px 0' }}><strong>Owner:</strong> {farm.owner_name}</p>
-                <p style={{ fontSize: 12, margin: '2px 0' }}><strong>Barangay:</strong> {farm.barangay_name}</p>
-                <p style={{ fontSize: 12, margin: '2px 0' }}><strong>Livestock:</strong> {farm.livestock_type_name}</p>
-                <p style={{ fontSize: 12, margin: '2px 0' }}>
-                  <strong>Status:</strong>{' '}
-                  {hasIncident
-                    ? (farm.lab_result === 'Positive'
-                        ? 'Confirmed Outbreak (1km/7km Quarantine)'
-                        : farm.outbreak_status === 'Acknowledged'
-                        ? 'Under Investigation (Samples Collected)'
-                        : 'Suspected Incident (Awaiting Dispatch)')
-                    : (farm.farm_status === 'Temporarily Closed'
-                        ? 'Temporarily Closed'
-                        : farm.lab_result === 'Negative'
-                        ? 'Healthy (Lab Cleared)'
-                        : 'Healthy / Active')}
-                </p>
-                {hasIncident && (
-                  <div style={{ marginTop: 6, padding: '6px 8px', background: 'var(--color-danger-light)', borderRadius: 4 }}>
-                    <p style={{ fontSize: 12, margin: '2px 0', color: 'var(--color-danger)' }}>
-                      <strong>Active Incident:</strong> {farm.latest_disease || 'Suspected Incident'}
-                    </p>
-                    <p style={{ fontSize: 11, margin: '2px 0', color: 'var(--color-danger)' }}>
-                      <strong>Lab Result:</strong> {farm.lab_result ? `${farm.lab_result} (RADDL)` : 'Pending Lab Confirmation'}
-                    </p>
-                    {farm.checkpoint_issued && (
-                      <p style={{ fontSize: 11, margin: '2px 0', fontWeight: 700, color: 'var(--color-danger)' }}>
-                        Quarantine Checkpoint Active
-                      </p>
-                    )}
-                  </div>
-                )}
-                {exposure?.zone === 'quarantine' && (
-                  <div style={{ marginTop: 6, padding: '6px 8px', background: 'hsl(4, 74%, 94%)', border: '1px solid hsl(4, 74%, 82%)', borderRadius: 4 }}>
-                    <p style={{ fontSize: 11, margin: '0 0 2px', fontWeight: 700, color: 'hsl(4, 74%, 38%)' }}>
-                      1 km Quarantine Zone Alert
-                    </p>
-                    <p style={{ fontSize: 11, margin: 0, color: 'hsl(4, 74%, 35%)', lineHeight: 1.4 }}>
-                      {exposure.minDistance.toFixed(2)} km from {exposure.nearestOutbreak?.farm_name || 'Outbreak'} — Strict Animal Movement Lockdown Required.
-                    </p>
-                  </div>
-                )}
-                {exposure?.zone === 'surveillance' && (
-                  <div style={{ marginTop: 6, padding: '6px 8px', background: 'hsl(38, 95%, 93%)', border: '1px solid hsl(38, 85%, 78%)', borderRadius: 4 }}>
-                    <p style={{ fontSize: 11, margin: '0 0 2px', fontWeight: 700, color: 'hsl(32, 85%, 30%)' }}>
-                      7 km Surveillance Zone
-                    </p>
-                    <p style={{ fontSize: 11, margin: 0, color: 'hsl(32, 80%, 28%)', lineHeight: 1.4 }}>
-                      {exposure.minDistance.toFixed(2)} km from {exposure.nearestOutbreak?.farm_name || 'Outbreak'} — Elevated Biosecurity &amp; Fever Monitoring.
-                    </p>
-                  </div>
-                )}
-                {exposure?.zone === 'safe' && (
-                  <p style={{ fontSize: 11, margin: '6px 0 0', fontWeight: 600, color: 'hsl(145, 58%, 32%)' }}>
-                    Outside Buffer Zones (&gt; 7 km Safe Area)
-                  </p>
-                )}
-              </div>
+              {renderFarmDetailsCard(farm, hasIncident, exposure)}
             </Popup>
           </Marker>
         );
