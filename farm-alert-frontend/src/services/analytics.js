@@ -17,7 +17,7 @@ export async function getMapFarms() {
       .neq('status', 'Resolved'),
     supabase.from('outbreak_farm_links').select('outbreak_id, farm_id'),
     supabase.from('barangays').select('barangay_name, latitude, longitude'),
-    supabase.from('farms').select('farm_id, contact_number, head_count'),
+    supabase.from('farms').select('farm_id, contact_number, head_count, facility_address'),
   ]);
 
   if (mapRes.error) return { data: null, error: mapRes.error };
@@ -30,7 +30,11 @@ export async function getMapFarms() {
   const farmMetaById = Object.fromEntries(
     (farmContactsRes.data ?? []).map((f) => [
       f.farm_id,
-      { contact_number: f.contact_number ?? null, head_count: f.head_count ?? null },
+      {
+        contact_number: f.contact_number ?? null,
+        head_count: f.head_count ?? null,
+        facility_address: f.facility_address ?? null,
+      },
     ])
   );
 
@@ -40,12 +44,25 @@ export async function getMapFarms() {
     const farmAlert = alerts.find((a) => a.farm_id === farm.farm_id || linkedAlertIds.has(a.outbreak_id));
     const fallback  = brgyCoords[farm.barangay_name];
     const meta      = farmMetaById[farm.farm_id];
+    const resolvedLat = farm.latitude  ?? fallback?.lat ?? null;
+    const resolvedLng = farm.longitude ?? fallback?.lng ?? null;
+    const matchesBarangayFallback =
+      fallback?.lat != null &&
+      fallback?.lng != null &&
+      resolvedLat != null &&
+      resolvedLng != null &&
+      Math.abs(Number(resolvedLat) - Number(fallback.lat)) < 0.00015 &&
+      Math.abs(Number(resolvedLng) - Number(fallback.lng)) < 0.00015;
+    const isApproxLocation = farm.latitude == null || farm.longitude == null || matchesBarangayFallback;
+
     return {
       ...farm,
       contact_number:          meta?.contact_number ?? null,
       head_count:              meta?.head_count ?? null,
-      latitude:                farm.latitude  ?? fallback?.lat ?? null,
-      longitude:               farm.longitude ?? fallback?.lng ?? null,
+      facility_address:        meta?.facility_address ?? null,
+      latitude:                resolvedLat,
+      longitude:               resolvedLng,
+      is_approximate_location: isApproxLocation,
       lab_result:              farmAlert?.lab_result ?? null,
       checkpoint_issued:       farmAlert?.checkpoint_issued ?? false,
       outbreak_status:         farmAlert?.status ?? null,

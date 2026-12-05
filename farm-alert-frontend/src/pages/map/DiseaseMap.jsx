@@ -278,6 +278,14 @@ export default function DiseaseMap() {
                                   <MapPin size={10} aria-hidden="true" />
                                   {farm.barangay_name}
                                   <SpeciesPill typeName={farm.livestock_type_name} />
+                                  {farm.is_approximate_location && (
+                                    <span
+                                      className={styles.approxTag}
+                                      title="Measured from Barangay Hall fallback coordinates (exact farm pin not yet set)"
+                                    >
+                                      Approx. Pin
+                                    </span>
+                                  )}
                                 </span>
                               </div>
                               <span className={`${styles.distanceTag} ${styles.distanceQuarantine}`}>
@@ -319,6 +327,14 @@ export default function DiseaseMap() {
                                   <MapPin size={10} aria-hidden="true" />
                                   {farm.barangay_name}
                                   <SpeciesPill typeName={farm.livestock_type_name} />
+                                  {farm.is_approximate_location && (
+                                    <span
+                                      className={styles.approxTag}
+                                      title="Measured from Barangay Hall fallback coordinates (exact farm pin not yet set)"
+                                    >
+                                      Approx. Pin
+                                    </span>
+                                  )}
                                 </span>
                               </div>
                               <span className={`${styles.distanceTag} ${styles.distanceSurveillance}`}>

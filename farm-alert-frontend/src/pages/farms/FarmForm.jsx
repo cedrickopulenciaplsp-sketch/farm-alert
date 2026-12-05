@@ -803,6 +803,24 @@ export default function FarmForm() {
               <LocationPicker
                 latitude={fields.latitude !== '' ? Number(fields.latitude) : null}
                 longitude={fields.longitude !== '' ? Number(fields.longitude) : null}
+                isApproximatePin={(() => {
+                  const selectedBrgy = barangays.find(
+                    (b) => String(b.barangay_id) === String(fields.barangay_id)
+                  );
+                  if (
+                    !selectedBrgy ||
+                    selectedBrgy.latitude == null ||
+                    selectedBrgy.longitude == null ||
+                    fields.latitude === '' ||
+                    fields.longitude === ''
+                  ) {
+                    return false;
+                  }
+                  return (
+                    Math.abs(Number(fields.latitude) - Number(selectedBrgy.latitude)) < 0.00015 &&
+                    Math.abs(Number(fields.longitude) - Number(selectedBrgy.longitude)) < 0.00015
+                  );
+                })()}
                 onChange={(lat, lng) => {
                   const latStr = lat != null ? String(lat) : '';
                   const lngStr = lng != null ? String(lng) : '';

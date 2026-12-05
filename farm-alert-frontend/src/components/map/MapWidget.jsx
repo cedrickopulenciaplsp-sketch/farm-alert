@@ -7,11 +7,12 @@
  * The standalone DiseaseMap page continues to own its own data fetching
  * and realtime subscriptions, then passes the result to this widget.
  */
-import { MapContainer, TileLayer, Marker, Popup, Tooltip, Circle, useMap } from 'react-leaflet';
+import { MapContainer, Marker, Popup, Tooltip, Circle, useMap } from 'react-leaflet';
 import React, { useEffect, useRef } from 'react';
 import L from 'leaflet';
 import { ShieldWarning as ShieldAlert } from '@phosphor-icons/react';
 import { getFarmExposure } from '../../utils/geo';
+import MapTileSwitcher from './MapTileSwitcher';
 
 // ── Fix default Leaflet icons (must run once, module-level) ──────────────────
 delete L.Icon.Default.prototype._getIconUrl;
@@ -162,10 +163,30 @@ function renderFarmDetailsCard(farm, hasIncident, exposure) {
       </div>
       <p style={{ fontSize: 12, margin: '2px 0' }}><strong>Owner:</strong> {farm.owner_name}</p>
       <p style={{ fontSize: 12, margin: '2px 0' }}><strong>Barangay:</strong> {farm.barangay_name}</p>
+      {farm.facility_address && (
+        <p style={{ fontSize: 12, margin: '2px 0' }}>
+          <strong>Address / Purok:</strong> {farm.facility_address}
+        </p>
+      )}
       <p style={{ fontSize: 12, margin: '2px 0' }}>
         <strong>Livestock:</strong> {farm.livestock_type_name}
         {farm.head_count != null ? ` (${Number(farm.head_count).toLocaleString()} heads)` : ''}
       </p>
+      {typeof farm.is_approximate_location === 'boolean' && (
+        <p style={{ fontSize: 11, margin: '2px 0' }}>
+          <strong>Pin Accuracy:</strong>{' '}
+          <span
+            style={{
+              fontWeight: 600,
+              color: farm.is_approximate_location ? 'hsl(32, 85%, 34%)' : 'hsl(145, 58%, 30%)',
+            }}
+          >
+            {farm.is_approximate_location
+              ? 'Approximate (Barangay Center)'
+              : 'Custom Farm Coordinates'}
+          </span>
+        </p>
+      )}
       <p style={{ fontSize: 12, margin: '2px 0' }}>
         <strong>Status:</strong>{' '}
         {hasIncident
@@ -253,10 +274,7 @@ export default function MapWidget({
       className={className}
       style={{ height: '100%', width: '100%', ...style }}
     >
-      <TileLayer
-        attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
-        url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
-      />
+      <MapTileSwitcher />
 
       {/* Lock Toggle for Scroll Zoom */}
       <MapLockControl />

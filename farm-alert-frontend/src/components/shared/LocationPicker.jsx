@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
-import { MapContainer, TileLayer, Marker, useMapEvents, useMap } from 'react-leaflet';
+import { MapContainer, Marker, useMapEvents, useMap } from 'react-leaflet';
 import L from 'leaflet';
+import MapTileSwitcher from '../map/MapTileSwitcher';
 import styles from './LocationPicker.module.css';
 
 // Fix Leaflet default marker icon in React/Vite
@@ -54,7 +55,14 @@ function MapFlyTo({ position }) {
 //   onChange(lat, lng)   — called whenever position changes
 //   disabled             — read-only mode
 // ---------------------------------------------------------------------------
-export default function LocationPicker({ latitude, longitude, onChange, disabled, required = false }) {
+export default function LocationPicker({
+  latitude,
+  longitude,
+  onChange,
+  disabled,
+  required = false,
+  isApproximatePin = false,
+}) {
   const position = latitude != null && longitude != null ? [latitude, longitude] : null;
 
   // Local text inputs — kept in sync with props
@@ -169,10 +177,7 @@ export default function LocationPicker({ latitude, longitude, onChange, disabled
         scrollWheelZoom={false} // Initially false, managed by MapLockControl
         className={styles.map}
       >
-        <TileLayer
-          attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
-          url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
-        />
+        <MapTileSwitcher />
         <MapLockControl />
         {position && (
           <Marker
@@ -200,7 +205,16 @@ export default function LocationPicker({ latitude, longitude, onChange, disabled
                 <span className={styles.coords}>
                   {position[0].toFixed(6)}, {position[1].toFixed(6)}
                 </span>
-                <span className={styles.hint}> — type new coordinates above or click the map to move the pin.</span>
+                {isApproximatePin && (
+                  <span className={styles.approxBadge}>
+                    Approximate (Barangay Center)
+                  </span>
+                )}
+                <span className={styles.hint}>
+                  {isApproximatePin
+                    ? 'Switch to Satellite view and click or drag the pin onto the farm roof/road if known.'
+                    : 'Type new coordinates above or click the map to move the pin.'}
+                </span>
               </>
             : 'Type coordinates above or click anywhere on the map to drop a pin.'
         }
