@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   Plus,
@@ -13,6 +13,7 @@ import {
   DownloadSimple as Download,
 } from '@phosphor-icons/react';
 import { getReports } from '../../services/reports';
+import { getDiseases } from '../../services/diseases';
 import { supabase } from '../../lib/supabase';
 import Button from '../../components/shared/Button';
 import Card from '../../components/shared/Card';
@@ -23,30 +24,80 @@ import ReportForm from '../../components/reports/ReportForm';
 import styles from './DiseaseReports.module.css';
 
 // ---------------------------------------------------------------------------
-// Severity badge — colour-coded per level
+// Species & disease display helpers
 // ---------------------------------------------------------------------------
-const SEVERITY_COLORS = {
-  Mild:     { bg: 'var(--badge-mild-bg)',    color: 'var(--badge-mild-text)'    },
-  Moderate: { bg: 'var(--badge-mod-bg)',     color: 'var(--badge-mod-text)'     },
-  Severe:   { bg: 'var(--badge-sev-bg)',     color: 'var(--badge-sev-text)'     },
-  Critical: { bg: 'var(--badge-crit-bg)',    color: 'var(--badge-crit-text)'    },
-};
+const SPECIES_TABS = [
+  { key: 'all',     label: 'All Species' },
+  { key: 'Swine',   label: 'Swine' },
+  { key: 'Poultry', label: 'Poultry' },
+];
 
-function SeverityBadge({ severity }) {
-  const palette = SEVERITY_COLORS[severity] ?? { bg: 'var(--badge-default-bg)', color: 'var(--badge-default-text)' };
-  return (
-    <span
-      className={styles.badge}
-      style={{ background: palette.bg, color: palette.color }}
-    >
-      <span
-        className={styles.badgeDot}
-        style={{ background: palette.color }}
-        aria-hidden="true"
-      />
-      {severity}
-    </span>
-  );
+const EXTRA_CARD_COLORS = ['#0d9488', '#7c3aed', '#db2777', '#0284c7', '#4f46e5'];
+
+function getSpeciesBucket(diseaseName, livestockTypeName) {
+  const name = (diseaseName || '').toLowerCase();
+  const isSwineOnlyName =
+    name.includes('african swine') ||
+    /\basf\b/.test(name) ||
+    name.includes('foot-and-mouth') ||
+    name.includes('foot and mouth') ||
+    /\bfmd\b/.test(name) ||
+    name.includes('swine cholera') ||
+    name.includes('classical swine fever') ||
+    name.includes('hog cholera');
+
+  if (isSwineOnlyName) return 'Swine';
+
+  const isPoultryOnlyName =
+    name.includes('avian') ||
+    name.includes('bird flu') ||
+    name.includes('newcastle') ||
+    name.includes('fowl') ||
+    name.includes('coryza');
+
+  if (isPoultryOnlyName) return 'Poultry';
+
+  const normalizedType = (livestockTypeName || '').trim();
+  if (normalizedType === 'Swine' || normalizedType === 'Poultry' || normalizedType === 'Both') {
+    return normalizedType;
+  }
+  return 'Both';
+}
+
+function matchesSpeciesTab(diseaseName, livestockTypeName, speciesTab) {
+  if (speciesTab === 'all') return true;
+  const bucket = getSpeciesBucket(diseaseName, livestockTypeName);
+  return bucket === 'Both' || bucket === speciesTab;
+}
+
+function formatDiseaseCardLabel(diseaseName) {
+  const name = (diseaseName || '').trim();
+  const lower = name.toLowerCase();
+  if (lower.includes('african swine fever')) return 'ASF';
+  if (lower.includes('foot-and-mouth') || lower.includes('foot and mouth')) return 'FMD';
+  if (lower.includes('swine cholera') || lower.includes('classical swine fever')) return 'Swine Cholera (CSF)';
+  if (lower.includes('avian influenza') || lower.includes('bird flu')) return 'Avian Influenza';
+  return name || 'Unspecified Disease';
+}
+
+function getDiseaseAccentColor(diseaseName, fallbackIndex = 0) {
+  const lower = (diseaseName || '').toLowerCase();
+  if (lower.includes('african swine') || /\basf\b/.test(lower)) return '#dc2626';
+  if (lower.includes('foot-and-mouth') || lower.includes('foot and mouth') || /\bfmd\b/.test(lower)) return '#ea580c';
+  if (lower.includes('swine cholera') || lower.includes('classical swine fever')) return '#d97706';
+  if (lower.includes('avian') || lower.includes('bird flu')) return '#ca8a04';
+  if (lower.includes('newcastle')) return '#2563eb';
+  return EXTRA_CARD_COLORS[fallbackIndex % EXTRA_CARD_COLORS.length];
+}
+
+function SpeciesPill({ diseaseName, livestockTypeName }) {
+  const label = getSpeciesBucket(diseaseName, livestockTypeName);
+  if (!label) return null;
+  const cls =
+    label === 'Swine'   ? styles.pillSwine :
+    label === 'Poultry' ? styles.pillPoultry :
+                          styles.pillBoth;
+  return <span className={`${styles.speciesPill} ${cls}`}>{label}</span>;
 }
 
 // ---------------------------------------------------------------------------
@@ -91,7 +142,13 @@ function ReportRow({ report }) {
             <Bug size={14} aria-hidden="true" />
           </div>
           <div>
-            <p className={styles.primaryText}>{report.disease_name}</p>
+            <div className={styles.diseaseNameRow}>
+              <p className={styles.primaryText}>{report.disease_name}</p>
+              <SpeciesPill
+                diseaseName={report.disease_name}
+                livestockTypeName={report.livestock_type_name}
+              />
+            </div>
             <p className={styles.secondaryText}>{report.farm_name}</p>
           </div>
         </div>
@@ -168,17 +225,33 @@ function EmptyState({ hasFilters, onClear }) {
 // DiseaseReports — main page
 // ---------------------------------------------------------------------------
 export default function DiseaseReports() {
-  const [reports,    setReports]    = useState([]);
-  const [loading,    setLoading]    = useState(true);
-  const [error,      setError]      = useState(null);
-  const [isExporting, setIsExporting] = useState(false);
+  const [reports,      setReports]      = useState([]);
+  const [diseases,     setDiseases]     = useState([]);
+  const [loading,      setLoading]      = useState(true);
+  const [error,        setError]        = useState(null);
+  const [isExporting,  setIsExporting]  = useState(false);
 
   // Filter state
-  const [search,   setSearch]   = useState('');
-  const [status,   setStatus]   = useState('');
+  const [search,       setSearch]       = useState('');
+  const [status,       setStatus]       = useState('');
+  const [speciesTab,   setSpeciesTab]   = useState('all');
+  const [counterScope, setCounterScope] = useState('all'); // 'all' | 'active'
 
   // New-report modal
   const [showModal, setShowModal] = useState(false);
+
+  // Load monitored disease library once so summary cards cover every disease (incl. Swine Cholera & newly added ones)
+  useEffect(() => {
+    let ignore = false;
+    getDiseases().then(({ data }) => {
+      if (!ignore && Array.isArray(data)) {
+        setDiseases(data);
+      }
+    });
+    return () => {
+      ignore = true;
+    };
+  }, []);
 
   // ---------------------------------------------------------------------------
   // Load reports whenever filters change (client-side search on top of API filters)
@@ -225,6 +298,7 @@ export default function DiseaseReports() {
   const handleClearFilters = () => {
     setSearch('');
     setStatus('');
+    setSpeciesTab('all');
   };
 
   const handleReportSuccess = () => {
@@ -232,37 +306,88 @@ export default function DiseaseReports() {
     loadReports();
   };
 
-  const hasFilters = !!(search || status);
+  const hasFilters = !!(search || status || speciesTab !== 'all');
 
-  // Task 1.3: Calculate aggregate disease counters from active reports (fallback to all loaded reports if none active)
-  const activePool = reports.filter((r) => r.status === 'Active');
-  const counterPool = activePool.length > 0 ? activePool : reports;
+  const speciesCounts = useMemo(() => ({
+    all:     reports.length,
+    Swine:   reports.filter((r) => matchesSpeciesTab(r.disease_name, r.livestock_type_name, 'Swine')).length,
+    Poultry: reports.filter((r) => matchesSpeciesTab(r.disease_name, r.livestock_type_name, 'Poultry')).length,
+  }), [reports]);
 
-  const sumByMatch = (predicate) => {
-    const matched = counterPool.filter(predicate);
-    return {
-      affected: matched.reduce((acc, r) => acc + (Number(r.animals_affected ?? r.cases) || 0), 0),
-      deaths:   matched.reduce((acc, r) => acc + (Number(r.mortalities) || 0), 0),
-      reports:  matched.length,
+  const visibleReports = useMemo(
+    () => reports.filter((r) => matchesSpeciesTab(r.disease_name, r.livestock_type_name, speciesTab)),
+    [reports, speciesTab]
+  );
+
+  const activeSpeciesReports = useMemo(
+    () => visibleReports.filter((r) => r.status === 'Active'),
+    [visibleReports]
+  );
+
+  // If the table Status filter is explicitly set to Resolved / Under Monitoring, match the table instead of returning 0
+  const effectiveScope =
+    status === 'Active' ? 'active' :
+    status              ? 'all'    :
+                          counterScope;
+
+  const counterPool = effectiveScope === 'active' ? activeSpeciesReports : visibleReports;
+
+  // Build dynamic disease counter cards from the Disease Library + any report disease names
+  const { diseaseCards, totalStats } = useMemo(() => {
+    const byName = new Map();
+
+    diseases.forEach((d) => {
+      const ltName = d.livestock_types?.type_name || '';
+      if (!matchesSpeciesTab(d.disease_name, ltName, speciesTab)) return;
+      const key = (d.disease_name || '').trim();
+      if (!key || byName.has(key)) return;
+      byName.set(key, {
+        diseaseName: key,
+        label:       formatDiseaseCardLabel(key),
+        livestockType: getSpeciesBucket(key, ltName),
+        affected:    0,
+        deaths:      0,
+        reports:     0,
+        activeCount: 0,
+      });
+    });
+
+    counterPool.forEach((r) => {
+      const key = (r.disease_name || '').trim() || 'Unspecified Disease';
+      if (!byName.has(key)) {
+        byName.set(key, {
+          diseaseName: key,
+          label:       formatDiseaseCardLabel(key),
+          livestockType: getSpeciesBucket(key, r.livestock_type_name),
+          affected:    0,
+          deaths:      0,
+          reports:     0,
+          activeCount: 0,
+        });
+      }
+      const entry = byName.get(key);
+      entry.affected += Number(r.animals_affected ?? r.cases) || 0;
+      entry.deaths   += Number(r.mortalities) || 0;
+      entry.reports  += 1;
+      if (r.status === 'Active') entry.activeCount += 1;
+    });
+
+    const cards = Array.from(byName.values())
+      .map((item, idx) => ({
+        ...item,
+        color: getDiseaseAccentColor(item.diseaseName, idx),
+      }))
+      .sort((a, b) => (b.affected - a.affected) || (b.reports - a.reports) || a.label.localeCompare(b.label));
+
+    const totals = {
+      affected: counterPool.reduce((acc, r) => acc + (Number(r.animals_affected ?? r.cases) || 0), 0),
+      deaths:   counterPool.reduce((acc, r) => acc + (Number(r.mortalities) || 0), 0),
+      reports:  counterPool.length,
+      activeCount: counterPool.filter((r) => r.status === 'Active').length,
     };
-  };
 
-  const asfStats = sumByMatch((r) => {
-    const d = (r.disease_name || '').toLowerCase();
-    return d.includes('african swine fever') || d.includes('asf');
-  });
-
-  const fmdStats = sumByMatch((r) => {
-    const d = (r.disease_name || '').toLowerCase();
-    return d.includes('foot and mouth') || d.includes('foot-and-mouth') || d.includes('fmd');
-  });
-
-  const avianStats = sumByMatch((r) => {
-    const d = (r.disease_name || '').toLowerCase();
-    return d.includes('avian') || d.includes('newcastle') || d.includes('bird flu') || d.includes('fowl') || d.includes('coryza');
-  });
-
-  const totalStats = sumByMatch(() => true);
+    return { diseaseCards: cards, totalStats: totals };
+  }, [diseases, counterPool, speciesTab]);
 
   // ---------------------------------------------------------------------------
   // CSV Export — invokes the server-side Edge Function
@@ -306,11 +431,11 @@ export default function DiseaseReports() {
           <p className={styles.pageSubtitle}>
             {loading
               ? 'Loading…'
-              : `${reports.length} report${reports.length !== 1 ? 's' : ''}${hasFilters ? ' (filtered)' : ''}`}
+              : `${visibleReports.length} report${visibleReports.length !== 1 ? 's' : ''}${hasFilters ? ' (filtered)' : ''}`}
           </p>
         </div>
         <div style={{ display: 'flex', gap: 8 }}>
-          {!loading && reports.length > 0 && (
+          {!loading && visibleReports.length > 0 && (
             <Button
               id="export-reports-btn"
               variant="ghost"
@@ -351,45 +476,99 @@ export default function DiseaseReports() {
         </div>
       </header>
 
-      {/* ── Task 1.3: Aggregate Disease Counter Pills ────────────────────── */}
+      {/* ── Species Segregation & Counter Scope Toolbar ──────────────────── */}
+      <div className={styles.controlsBar}>
+        <div className={styles.segmentedTabs} role="tablist" aria-label="Filter reports by species">
+          {SPECIES_TABS.map((tab) => {
+            const active = speciesTab === tab.key;
+            return (
+              <button
+                key={tab.key}
+                type="button"
+                role="tab"
+                aria-selected={active}
+                className={`${styles.segmentedTab} ${active ? styles.segmentedTabActive : ''}`}
+                onClick={() => setSpeciesTab(tab.key)}
+              >
+                <span>{tab.label}</span>
+                <span className={styles.segmentedCount}>{speciesCounts[tab.key]}</span>
+              </button>
+            );
+          })}
+        </div>
+
+        <div className={styles.scopeGroup}>
+          <span className={styles.scopeLabel}>Summary Scope:</span>
+          <div className={styles.segmentedTabs} role="tablist" aria-label="Counter summary scope">
+            <button
+              type="button"
+              role="tab"
+              aria-selected={effectiveScope === 'all'}
+              className={`${styles.segmentedTab} ${effectiveScope === 'all' ? styles.segmentedTabActive : ''}`}
+              onClick={() => {
+                if (status === 'Active') setStatus('');
+                setCounterScope('all');
+              }}
+            >
+              <span>{status && status !== 'Active' ? `${status} Only` : 'All Reports'}</span>
+              <span className={styles.segmentedCount}>{visibleReports.length}</span>
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={effectiveScope === 'active'}
+              className={`${styles.segmentedTab} ${effectiveScope === 'active' ? styles.segmentedTabActive : ''}`}
+              onClick={() => {
+                if (status && status !== 'Active') setStatus('');
+                setCounterScope('active');
+              }}
+            >
+              <span>Active Only</span>
+              <span className={styles.segmentedCount}>{activeSpeciesReports.length}</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      {/* ── Dynamic Disease Counter Cards ────────────────────────────────── */}
       <div className={styles.diseasePillsBar} aria-label="Disease summary counters">
-        <div className={styles.diseasePill}>
-          <div className={styles.pillLeft}>
-            <span className={styles.pillDot} style={{ background: '#dc2626' }} aria-hidden="true" />
-            <span className={styles.pillLabel}>ASF</span>
+        {diseaseCards.map((card) => (
+          <div
+            key={card.diseaseName}
+            className={styles.diseasePill}
+            title={card.diseaseName}
+          >
+            <div className={styles.pillLeft}>
+              <span className={styles.pillDot} style={{ background: card.color }} aria-hidden="true" />
+              <div className={styles.pillTextGroup}>
+                <span className={styles.pillLabel}>{card.label}</span>
+                <span className={styles.pillSubMeta}>
+                  {card.reports} report{card.reports !== 1 ? 's' : ''}
+                  {card.activeCount > 0 ? ` · ${card.activeCount} active` : ''}
+                </span>
+              </div>
+            </div>
+            <div className={styles.pillRight}>
+              <span className={styles.pillCount}>{card.affected} heads affected</span>
+              {card.deaths > 0 && <span className={styles.pillDeaths}>{card.deaths} dead</span>}
+            </div>
           </div>
-          <div className={styles.pillRight}>
-            <span className={styles.pillCount}>{asfStats.affected} heads affected</span>
-            {asfStats.deaths > 0 && <span className={styles.pillDeaths}>{asfStats.deaths} dead</span>}
-          </div>
-        </div>
+        ))}
 
-        <div className={styles.diseasePill}>
-          <div className={styles.pillLeft}>
-            <span className={styles.pillDot} style={{ background: '#ea580c' }} aria-hidden="true" />
-            <span className={styles.pillLabel}>FMD</span>
-          </div>
-          <div className={styles.pillRight}>
-            <span className={styles.pillCount}>{fmdStats.affected} heads affected</span>
-            {fmdStats.deaths > 0 && <span className={styles.pillDeaths}>{fmdStats.deaths} dead</span>}
-          </div>
-        </div>
-
-        <div className={styles.diseasePill}>
-          <div className={styles.pillLeft}>
-            <span className={styles.pillDot} style={{ background: '#ca8a04' }} aria-hidden="true" />
-            <span className={styles.pillLabel}>Avian Flu / ND</span>
-          </div>
-          <div className={styles.pillRight}>
-            <span className={styles.pillCount}>{avianStats.affected} heads affected</span>
-            {avianStats.deaths > 0 && <span className={styles.pillDeaths}>{avianStats.deaths} dead</span>}
-          </div>
-        </div>
-
-        <div className={styles.diseasePill}>
+        <div className={`${styles.diseasePill} ${styles.diseasePillTotal}`}>
           <div className={styles.pillLeft}>
             <span className={styles.pillDot} style={{ background: 'var(--color-brand)' }} aria-hidden="true" />
-            <span className={styles.pillLabel}>All Reported</span>
+            <div className={styles.pillTextGroup}>
+              <span className={styles.pillLabel}>
+                {effectiveScope === 'active' ? 'All Active' : 'All Reported'}
+              </span>
+              <span className={styles.pillSubMeta}>
+                {totalStats.reports} report{totalStats.reports !== 1 ? 's' : ''}
+                {effectiveScope === 'all' && totalStats.activeCount > 0
+                  ? ` · ${totalStats.activeCount} active`
+                  : ''}
+              </span>
+            </div>
           </div>
           <div className={styles.pillRight}>
             <span className={styles.pillCount}>{totalStats.affected} heads affected</span>
@@ -463,7 +642,7 @@ export default function DiseaseReports() {
         <Card className={styles.tableCard}>
           <SkeletonLoader rows={6} columns={9} type="table" />
         </Card>
-      ) : reports.length === 0 ? (
+      ) : visibleReports.length === 0 ? (
         <EmptyState hasFilters={hasFilters} onClear={handleClearFilters} />
       ) : (
         <Card className={styles.tableCard}>
@@ -481,7 +660,7 @@ export default function DiseaseReports() {
                 </tr>
               </thead>
               <tbody>
-                {reports.map((r) => (
+                {visibleReports.map((r) => (
                   <ReportRow key={r.report_id} report={r} />
                 ))}
               </tbody>
@@ -491,7 +670,7 @@ export default function DiseaseReports() {
           {/* Footer */}
           <div className={styles.tableFooter}>
             <span className={styles.recordCount}>
-              Showing {reports.length} record{reports.length !== 1 ? 's' : ''}
+              Showing {visibleReports.length} record{visibleReports.length !== 1 ? 's' : ''}
               {hasFilters ? ' (filtered)' : ''}
             </span>
           </div>
