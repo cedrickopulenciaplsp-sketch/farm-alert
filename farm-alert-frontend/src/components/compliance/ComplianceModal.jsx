@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { Warning as AlertTriangle, CheckCircle as CheckCircle2, ShieldCheck } from '@phosphor-icons/react';
-import { Input, Select, Textarea } from '../shared/FormElements';
+import { Input, Textarea } from '../shared/FormElements';
+import FarmSelect from '../shared/FarmSelect';
 import Button from '../shared/Button';
 import { getFarms } from '../../services/farms';
 import {
@@ -218,29 +219,26 @@ export default function ComplianceModal({ onSuccess, onCancel, existing = null, 
       </div>
 
       {/* Farm select */}
-      <Select
+      <FarmSelect
         id="compliance-farm"
         name="farm_id"
         label="Farm"
         required
         value={form.farm_id}
+        farms={farms}
         onChange={handleChange}
         error={errors.farm_id}
-        disabled={loading || submit || !!farmId}
-      >
-        <option value="" disabled>
-          {loading ? 'Loading farms…' : 'Select a farm'}
-        </option>
-        {farms.map(f => {
-          const match = existingLogs.find(l => l.farm_id === f.farm_id);
-          const statusTag = match ? `(${match.compliance_status})` : '(New)';
-          return (
-            <option key={f.farm_id} value={f.farm_id}>
-              {f.farm_name} {statusTag} — {f.owner_name}
-            </option>
-          );
-        })}
-      </Select>
+        disabled={submit || !!farmId}
+        loading={loading}
+        getOptionMeta={(f) => {
+          const match = existingLogs.find((l) => l.farm_id === f.farm_id);
+          if (!match) return { tag: 'New', tagVariant: 'neutral' };
+          return {
+            tag: match.compliance_status,
+            tagVariant: match.compliance_status === 'Compliant' ? 'success' : 'danger',
+          };
+        }}
+      />
 
       {/* Two-pronged evaluation checkboxes */}
       <div className={styles.fieldBlock}>

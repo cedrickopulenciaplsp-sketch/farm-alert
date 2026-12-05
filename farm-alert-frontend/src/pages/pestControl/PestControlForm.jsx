@@ -17,7 +17,8 @@ import {
 import { getFarms } from '../../services/farms';
 import Button from '../../components/shared/Button';
 import Card from '../../components/shared/Card';
-import { Input, Select, Textarea } from '../../components/shared/FormElements';
+import { Input, Textarea } from '../../components/shared/FormElements';
+import FarmSelect from '../../components/shared/FarmSelect';
 import Modal from '../../components/shared/Modal';
 import styles from './PestControlForm.module.css';
 
@@ -207,21 +208,15 @@ export default function PestControlForm() {
           <Card className={styles.formCard}>
             <Card.Header title="Incident Details" />
             <Card.Body className={styles.cardBody}>
-              <Select
+              <FarmSelect
                 id="farm_id"
                 name="farm_id"
                 label="Farm"
                 required
                 value={fields.farm_id}
+                farms={farms}
                 onChange={handleChange}
-              >
-                <option value="">Select a farm</option>
-                {farms.map(f => (
-                  <option key={f.farm_id} value={f.farm_id}>
-                    {f.farm_name} — {f.owner_name}
-                  </option>
-                ))}
-              </Select>
+              />
 
               <Input
                 id="pest_type"

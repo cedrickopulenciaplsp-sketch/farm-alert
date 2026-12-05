@@ -3,6 +3,7 @@ import { Warning as AlertTriangle, Info } from '@phosphor-icons/react';
 import Modal from '../shared/Modal';
 import Button from '../shared/Button';
 import { Input, Select } from '../shared/FormElements';
+import FarmSelect from '../shared/FarmSelect';
 import {
   ROLE_LABELS,
   createAccount,
@@ -192,23 +193,18 @@ export default function AccountModal({
         ) : null}
 
         {form.role === 'farmer' && (
-          <Select
+          <FarmSelect
             id="account-farm-select"
             name="farm_id"
             label="Linked Farm Holding"
             required
+            placeholder="Select registered farm"
             value={form.farm_id}
+            farms={sortedFarms}
             onChange={handleChange}
             error={errors.farm_id}
             disabled={submitting}
-          >
-            <option value="">Select registered farm</option>
-            {sortedFarms.map((f) => (
-              <option key={f.farm_id} value={f.farm_id}>
-                {f.farm_name} — {f.barangay_name ?? f.owner_name}
-              </option>
-            ))}
-          </Select>
+          />
         )}
 
         <Input

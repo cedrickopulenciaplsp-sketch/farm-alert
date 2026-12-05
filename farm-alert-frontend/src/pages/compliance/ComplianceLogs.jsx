@@ -18,6 +18,7 @@ import Card from '../../components/shared/Card';
 import LoadingSpinner from '../../components/shared/LoadingSpinner';
 import { Select } from '../../components/shared/FormElements';
 import BarangaySelect from '../../components/shared/BarangaySelect';
+import FarmSelect from '../../components/shared/FarmSelect';
 import Modal from '../../components/shared/Modal';
 import ComplianceModal from '../../components/compliance/ComplianceModal';
 import styles from './ComplianceLogs.module.css';
@@ -268,19 +269,17 @@ export default function ComplianceLogs() {
       {/* ── Filters Bar ─────────────────────────────────────────────────── */}
       <Card className={styles.filtersCard}>
         <Card.Body className={styles.filtersBody}>
-          <Select
+          <FarmSelect
             id="filter-compliance-farm"
+            name="farm_id"
             label=""
+            allowEmpty
+            emptyLabel="All Farms"
             value={farmId}
+            farms={farms}
             onChange={(e) => setFarmId(e.target.value)}
-            aria-label="Filter by farm"
-            className={styles.filterSelect}
-          >
-            <option value="">All Farms</option>
-            {farms.map(f => (
-              <option key={f.farm_id} value={f.farm_id}>{f.farm_name}</option>
-            ))}
-          </Select>
+            className={styles.filterBarangay}
+          />
 
           <BarangaySelect
             id="filter-compliance-barangay"

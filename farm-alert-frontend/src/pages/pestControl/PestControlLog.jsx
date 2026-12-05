@@ -17,8 +17,8 @@ import { exportToCsv } from '../../utils/exportCsv';
 import Button from '../../components/shared/Button';
 import Card from '../../components/shared/Card';
 import SkeletonLoader from '../../components/shared/SkeletonLoader';
-import { Select } from '../../components/shared/FormElements';
 import BarangaySelect from '../../components/shared/BarangaySelect';
+import FarmSelect from '../../components/shared/FarmSelect';
 import styles from './PestControlLog.module.css';
 
 // ---------------------------------------------------------------------------
@@ -231,19 +231,17 @@ export default function PestControlLog() {
       {/* ── Filters Bar ─────────────────────────────────────────────────── */}
       <Card className={styles.filtersCard}>
         <Card.Body className={styles.filtersBody}>
-          <Select
+          <FarmSelect
             id="filter-pest-farm"
+            name="farm_id"
             label=""
+            allowEmpty
+            emptyLabel="All Farms"
             value={farmId}
+            farms={farms}
             onChange={(e) => setFarmId(e.target.value)}
-            aria-label="Filter by farm"
-            className={styles.filterSelect}
-          >
-            <option value="">All Farms</option>
-            {farms.map(f => (
-              <option key={f.farm_id} value={f.farm_id}>{f.farm_name}</option>
-            ))}
-          </Select>
+            className={styles.filterBarangay}
+          />
 
           <BarangaySelect
             id="filter-pest-barangay"

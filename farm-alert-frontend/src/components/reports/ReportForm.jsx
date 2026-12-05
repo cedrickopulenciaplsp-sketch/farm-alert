@@ -1,6 +1,7 @@
 import { useState, useEffect, useMemo } from 'react';
 import { Warning as AlertTriangle, FileText, ClipboardText as ClipboardList, Heartbeat as Activity } from '@phosphor-icons/react';
 import { Input, Select } from '../shared/FormElements';
+import FarmSelect from '../shared/FarmSelect';
 import Button from '../shared/Button';
 import { getFarms } from '../../services/farms';
 import { getDiseases } from '../../services/diseases';
@@ -252,35 +253,19 @@ export default function ReportForm({ onSuccess, onCancel, prefilledFarmId = '' }
           {errors.farm_id && <span className={styles.fieldError}>{errors.farm_id}</span>}
         </div>
       ) : (
-        <Select
+        <FarmSelect
           id="report-farm"
           name="farm_id"
           label="Farm"
           required
           value={form.farm_id}
+          farms={farms}
           onChange={handleChange}
           error={errors.farm_id}
-          disabled={loading || submit}
-        >
-          <option value="" disabled>
-            {loading ? 'Loading farms…' : 'Select a farm'}
-          </option>
-          {farms.map(f => {
-            const isClosed = f.status === 'Temporarily Closed' || f.farm_status === 'Temporarily Closed';
-            const isInactive = f.status === 'Inactive';
-            const isDisabled = isClosed || isInactive;
-            const statusSuffix = isClosed
-              ? ' (Temporarily Closed — Inactive)'
-              : isInactive
-              ? ' (Inactive)'
-              : '';
-            return (
-              <option key={f.farm_id} value={f.farm_id} disabled={isDisabled}>
-                {f.farm_name} — {f.barangay_name}{statusSuffix}
-              </option>
-            );
-          })}
-        </Select>
+          showDisabledStatus
+          disabled={submit}
+          loading={loading}
+        />
       )}
 
       {/* Disease select */}
