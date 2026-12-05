@@ -33,6 +33,7 @@ export default function BarangaySelect({
   placeholder = 'Select barangay',
   allowEmpty = false,
   emptyLabel = 'All Barangays',
+  compact = false,
   className = '',
   disabled = false,
 }) {
@@ -55,10 +56,11 @@ export default function BarangaySelect({
     if (disabled) return;
     if (!open && triggerRef.current) {
       const r = triggerRef.current.getBoundingClientRect();
+      const menuWidth = Math.max(r.width, 300);
       setMenuRect({
         top: r.bottom + 4,
-        left: r.left,
-        width: Math.max(r.width, 280),
+        left: Math.min(r.left, Math.max(8, window.innerWidth - menuWidth - 8)),
+        width: menuWidth,
       });
       setOpen(true);
     } else {
@@ -73,13 +75,14 @@ export default function BarangaySelect({
     const updateRect = () => {
       if (!triggerRef.current) return;
       const r = triggerRef.current.getBoundingClientRect();
+      const menuWidth = Math.max(r.width, 300);
       const spaceBelow = window.innerHeight - r.bottom - 12;
       const openAbove = spaceBelow < 220 && r.top > spaceBelow;
       setMenuRect({
         top: openAbove ? undefined : r.bottom + 4,
         bottom: openAbove ? window.innerHeight - r.top + 4 : undefined,
-        left: Math.min(r.left, Math.max(8, window.innerWidth - Math.max(r.width, 280) - 8)),
-        width: Math.max(r.width, 280),
+        left: Math.min(r.left, Math.max(8, window.innerWidth - menuWidth - 8)),
+        width: menuWidth,
       });
     };
 
@@ -170,7 +173,7 @@ export default function BarangaySelect({
         aria-expanded={open}
         aria-invalid={!!error}
         onClick={openDropdown}
-        className={`${styles.trigger} ${error ? styles.triggerError : ''} ${open ? styles.triggerOpen : ''}`}
+        className={`${styles.trigger} ${compact ? styles.triggerCompact : ''} ${error ? styles.triggerError : ''} ${open ? styles.triggerOpen : ''}`}
       >
         <span className={styles.triggerLeft}>
           {selected ? (
@@ -184,8 +187,10 @@ export default function BarangaySelect({
                 {selectedCls}
               </span>
             </>
+          ) : allowEmpty ? (
+            <span className={styles.selectedName}>{emptyLabel}</span>
           ) : (
-            <span className={styles.placeholder}>{allowEmpty ? emptyLabel : placeholder}</span>
+            <span className={styles.placeholder}>{placeholder}</span>
           )}
         </span>
         <CaretDown

@@ -25,6 +25,7 @@ import {
   CaretUp as ChevronUp, CaretDown as ChevronDown, Minus, ClipboardText as ClipboardList, Skull, ShieldCheck,
 } from '@phosphor-icons/react';
 import Card from '../../components/shared/Card';
+import BarangaySelect from '../../components/shared/BarangaySelect';
 import styles from './Analytics.module.css';
 
 // ---------------------------------------------------------------------------
@@ -325,17 +326,16 @@ export default function Analytics() {
           <div className={styles.filterGroup}>
             <MapPin size={14} className={styles.filterIcon} />
             <span className={styles.filterLabel}>Barangay:</span>
-            <select
-              className={styles.filterSelect}
-              value={barangayFilter}
-              onChange={e => setBarangayFilter(e.target.value)}
-              aria-label="Filter by barangay"
-            >
-              <option value="all">All Barangays</option>
-              {barangays.map(b => (
-                <option key={b.barangay_id} value={String(b.barangay_id)}>{b.barangay_name}</option>
-              ))}
-            </select>
+            <BarangaySelect
+              id="analytics-barangay-filter"
+              label={null}
+              compact
+              allowEmpty
+              emptyLabel="All Barangays"
+              value={barangayFilter === 'all' ? '' : barangayFilter}
+              barangays={barangays}
+              onChange={e => setBarangayFilter(e.target.value || 'all')}
+            />
           </div>
 
         </div>

@@ -42,6 +42,14 @@
   cursor: not-allowed;
 }
 
+.triggerCompact {
+  min-height: 29px;
+  min-width: 170px;
+  max-width: 240px;
+  padding: 0.25rem 0.6rem;
+  box-shadow: none;
+}
+
 .triggerLeft {
   display: inline-flex;
   align-items: center;

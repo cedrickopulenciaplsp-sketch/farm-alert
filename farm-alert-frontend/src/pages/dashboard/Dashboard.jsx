@@ -15,6 +15,7 @@ import {
   XAxis, YAxis, CartesianGrid, ResponsiveContainer
 } from 'recharts';
 import Card from '../../components/shared/Card';
+import BarangaySelect from '../../components/shared/BarangaySelect';
 import SkeletonLoader from '../../components/shared/SkeletonLoader';
 import MapWidget from '../../components/map/MapWidget';
 import MiniTrendChart from '../../components/analytics/MiniTrendChart';
@@ -597,17 +598,16 @@ export default function Dashboard() {
               <div className={analyticsStyles.filterGroup}>
                 <MapPin size={14} className={analyticsStyles.filterIcon} />
                 <span className={analyticsStyles.filterLabel}>Barangay:</span>
-                <select
-                  className={analyticsStyles.filterSelect}
-                  value={barangayFilter}
-                  onChange={e => setBarangayFilter(e.target.value)}
-                  aria-label="Filter by barangay"
-                >
-                  <option value="all">All Barangays</option>
-                  {barangays.map(b => (
-                    <option key={b.barangay_id} value={String(b.barangay_id)}>{b.barangay_name}</option>
-                  ))}
-                </select>
+                <BarangaySelect
+                  id="dashboard-analytics-barangay"
+                  label={null}
+                  compact
+                  allowEmpty
+                  emptyLabel="All Barangays"
+                  value={barangayFilter === 'all' ? '' : barangayFilter}
+                  barangays={barangays}
+                  onChange={e => setBarangayFilter(e.target.value || 'all')}
+                />
               </div>
             </div>
           </Card>
